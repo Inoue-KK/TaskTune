@@ -120,6 +120,7 @@ design/                   # アイコン制作用素材（Xcodeビルド対象�
 - アクセントカラーが明色（`isLight == true`）の場合、前景色は `Color(white: 0.3)`（濃いグレー）を使用。暗色の場合は `Color.white`。`isLight` は BT.601 輝度式（`0.299R + 0.587G + 0.114B > 0.6`）で判定。ダークモードに左右されない固定色を使うことで一貫したコントラストを確保
 - `UIColorPickerButton`（`WidgetThemeEditView.swift`）はウィジェットテーマ編集と `SettingsView` の両方から使用するため `internal`（非 `private`）
 - `WidgetThemeEditView` の Display セクションのトグルは `.tint(theme.accentColor)` で編集中テーマのアクセントカラーを反映
+- `WidgetThemeEditView` の縦向きプレビューは、高さの上限を300ptに固定（`maxPortraitPreviewContentHeight`）。Small/Medium/Largeに加え、将来追加するサイズ（Extra-Large等）がこれを超えて設定欄を圧迫しないようにするための上限で、ネイティブ高さがこれを超える場合のみ縮小される。また幅計測は専用のダミーView（`Color.clear`）を置かず、プレビュー用VStack自体に `.onGeometryChange` を付与して行う（レイアウト上の無駄な余白を避けるため）
 - `TodoList.swift`・`Todo.swift`・`WidgetTheme.swift` はメインアプリ（`todo-list`）・ウィジェット（`TodoListWidgetExtension`）両ターゲットに含める
 - ウィジェットテーマは `WidgetTheme`（`Codable & Sendable`）として App Group の UserDefaults（キー: `widgetThemes`）に JSON 保存
 - テーマの色は `ColorComponents`（RGBA）で保存。`nil` の場合はシステムカラー（自動）を使用

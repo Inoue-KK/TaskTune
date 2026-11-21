@@ -96,9 +96,6 @@ struct WidgetThemeEditView: View {
 
     private var previewPanel: some View {
         VStack(spacing: 16) {
-            Color.clear
-                .frame(height: 0)
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { availableWidth = $0 }
             // カスタムサイズピッカー
             HStack(spacing: 6) {
                 ForEach(PreviewSize.allCases, id: \.self) { size in
@@ -130,8 +127,10 @@ struct WidgetThemeEditView: View {
                 .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: .center)))
                 .id(previewSize)
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { availableWidth = $0 }
         .padding(.horizontal, 20)
-        .padding(.vertical, 20)
+        .padding(.top, 12)
+        .padding(.bottom, 20)
         .frame(maxWidth: .infinity, maxHeight: verticalSizeClass == .compact ? .infinity : nil, alignment: .top)
         .background {
             ZStack {
@@ -257,10 +256,14 @@ struct WidgetThemeEditView: View {
         return min(contentWidth * 0.42 - 40, availableWidth)
     }
 
+    /// 縦向き時にプレビューの高さがこれを超えると設定欄を圧迫するため上限を設ける
+    private static let maxPortraitPreviewContentHeight: CGFloat = 300
+
     private func scale(nativeWidth: CGFloat, nativeHeight: CGFloat) -> CGFloat {
         let widthScale = effectiveAvailableWidth / nativeWidth
         guard verticalSizeClass == .compact else {
-            return min(1.0, widthScale)
+            let heightScale = Self.maxPortraitPreviewContentHeight / nativeHeight
+            return min(1.0, min(widthScale, max(0.3, heightScale)))
         }
         // 横向き: 高さも考慮（ピッカー38pt + スペーシング32pt + パディング40pt = 110pt のオーバーヘッド）
         let heightScale = (availableHeight - 110) / nativeHeight
