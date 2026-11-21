@@ -104,6 +104,10 @@ struct ListsView: View {
         .alert("Delete \"\(listToDelete?.title ?? "")\"?", isPresented: Binding(get: { listToDelete != nil }, set: { if !$0 { listToDelete = nil } })) {
             Button("Delete", role: .destructive) {
                 if let list = listToDelete {
+                    for todo in list.todos {
+                        NotificationManager.shared.cancel(for: todo)
+                    }
+                    NotificationManager.shared.cancelListReminder(for: list)
                     context.delete(list)
                     listToDelete = nil
                 }

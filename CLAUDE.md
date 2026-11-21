@@ -69,7 +69,7 @@ design/                   # アイコン制作用素材（Xcodeビルド対象�
 - 繰り返しTodoの自動前進：アプリがフォアグラウンドに戻ったとき（scenePhase == .active）に期日超過した繰り返しTodoをスキャン。未完了は missedCount を加算して次周期へ前進、完了済みはリセットして次周期へ前進（Pending に戻す）
 - リストリマインダー：各リストに未達成件数を通知するリマインダーを設定可能（`ListReminderView`）。「Notify incomplete tasks」トグルでON/OFF。繰り返し間隔（Daily/Weekly/Monthly/Yearly）・N単位ごと指定・曜日選択（Weekly時）・「End Repeat」ピッカーで終了条件（Never/After N/On Date）を提供。未達成件数がゼロの場合は通知しない。ContentView ツールバーのベルアイコンから設定（有効時は `bell.fill`+アクセントカラー）。Todo完了・削除時およびフォアグラウンド復帰時に自動再スケジュール
 - 「未完了」「完了」セクションへの自動振り分け
-- スワイプで削除（リスト・Todo両対応）。リスト削除時は確認ダイアログを表示（全Todoが cascade delete されるため）
+- スワイプで削除（リスト・Todo両対応）。リスト削除時は確認ダイアログを表示（全Todoが cascade delete されるため）。リスト削除時は cascade delete される各Todoの通知とリストリマインダー通知も明示的にキャンセルする（cascade delete 自体はキャンセル処理を伴わないため）
 - ドラッグで並び替え（リスト一覧・Pending/Completedセクション内のTodo）
 - エンプティステート表示
 - ホーム画面ウィジェット（Small/Medium/Large）
