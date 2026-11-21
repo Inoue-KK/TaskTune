@@ -131,10 +131,13 @@
 "Display" = "Display";
 "Show Remaining Count" = "Show Remaining Count";
 "Show Completed Count" = "Show Completed Count";
-"Show Completed (Large only)" = "Show Completed (Large only)";
+"Show Completed" = "Show Completed";
+"(Large only)" = "(Large only)";
+"(Large / Extra Large only)" = "(Large / Extra Large only)";
 "Small" = "Small";
 "Medium" = "Medium";
 "Large" = "Large";
+"Extra Large" = "Extra Large";
 
 /* Sound names and descriptions (SoundPickerView) */
 "Glint" = "Glint";

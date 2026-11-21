@@ -17,15 +17,20 @@ private enum WidgetPreviewSize {
     static let mediumHeight: CGFloat = 155
     static let largeWidth: CGFloat = 329
     static let largeHeight: CGFloat = 345
+    // iOS 27の実機ホーム画面で計測した概算値（329 x 540pt）。正確な数値ではなく、実機の見た目に合わせて今後調整する
+    static let extraLargeWidth: CGFloat = 329
+    static let extraLargeHeight: CGFloat = 540
     static let cornerRadius: CGFloat = 22
 
     // Usable item area heights after subtracting padding, header, and divider
     // Small:  155 - 24 (v-padding) - 18 (header) - 2 (divider) ≈ 111
     // Medium: 155 - 24 (v-padding) - 14 (header) - 3 (divider) ≈ 114
     // Large:  345 - 32 (padding) - 36 (header) - 16 (divider) ≈ 261
+    // Extra Large: 540 - 32 (padding) - 36 (header) - 16 (divider) ≈ 456
     static let smallItemAreaHeight: CGFloat = 111
     static let mediumItemAreaHeight: CGFloat = 114
     static let largeItemAreaHeight: CGFloat = 261
+    static let extraLargeItemAreaHeight: CGFloat = 456
 }
 
 // MARK: - Preview Data
@@ -265,6 +270,65 @@ struct LargeWidgetPreview: View {
         }
         .padding()
         .frame(width: WidgetPreviewSize.largeWidth, height: WidgetPreviewSize.largeHeight)
+        .background(theme.backgroundColor)
+        .clipShape(RoundedRectangle(cornerRadius: WidgetPreviewSize.cornerRadius))
+    }
+
+    @ViewBuilder
+    private var todoList: some View {
+        let showCompletedSection = theme.showCompleted && !data.completedTodos.isEmpty
+        let rowH = theme.estimatedRowHeight
+        let pendingHeight: CGFloat = showCompletedSection ? innerHeight * 0.6 : innerHeight
+        let completedHeight: CGFloat = innerHeight * 0.4
+        let pendingCount = max(1, Int(pendingHeight / rowH))
+        let completedCount = max(1, Int(completedHeight / rowH))
+        let pendingToShow = Array(data.pendingTodos.prefix(pendingCount))
+        let remaining = data.totalPending - pendingToShow.count
+
+        VStack(alignment: .leading, spacing: 0) {
+            if data.pendingTodos.isEmpty && !showCompletedSection {
+                HStack {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                    Text("All done!").font(.subheadline).foregroundStyle(theme.secondaryTextColor)
+                }
+            } else {
+                ForEach(Array(pendingToShow.enumerated()), id: \.offset) { _, title in
+                    PreviewRowView(title: title, isCompleted: false, theme: theme)
+                }
+                if remaining > 0 {
+                    Text("+ \(remaining) more")
+                        .font(.caption)
+                        .foregroundStyle(theme.tertiaryTextColor)
+                        .padding(.top, 2)
+                }
+                if showCompletedSection {
+                    Divider().padding(.vertical, 8)
+                    ForEach(Array(data.completedTodos.prefix(completedCount).enumerated()), id: \.offset) { _, title in
+                        PreviewRowView(title: title, isCompleted: true, theme: theme)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+
+// MARK: - Extra Large Widget Preview
+
+struct ExtraLargeWidgetPreview: View {
+    let theme: WidgetTheme
+    let data: WidgetPreviewData
+
+    private var innerHeight: CGFloat { WidgetPreviewSize.extraLargeItemAreaHeight }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            PreviewHeaderView(data: data, theme: theme)
+            Divider().padding(.bottom, 8)
+            todoList
+        }
+        .padding()
+        .frame(width: WidgetPreviewSize.extraLargeWidth, height: WidgetPreviewSize.extraLargeHeight)
         .background(theme.backgroundColor)
         .clipShape(RoundedRectangle(cornerRadius: WidgetPreviewSize.cornerRadius))
     }

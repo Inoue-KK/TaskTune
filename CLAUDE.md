@@ -45,7 +45,7 @@ todo-list/
 
 TodoListWidget/
 ├── TodoListWidgetBundle.swift  # ウィジェットのエントリポイント（@main）
-├── TodoListWidget.swift        # ウィジェット実装（Small/Medium/Large・インタラクティブ対応）
+├── TodoListWidget.swift        # ウィジェット実装（Small/Medium/Large・インタラクティブ対応。iOS 27以上はExtra-Largeも対応）
 ├── en.lproj/
 │   └── Localizable.strings   # ウィジェット Extension 用英語ローカライズ
 └── ja.lproj/
@@ -72,7 +72,9 @@ design/                   # アイコン制作用素材（Xcodeビルド対象�
 - スワイプで削除（リスト・Todo両対応）。リスト削除時は確認ダイアログを表示（全Todoが cascade delete されるため）。リスト削除時は cascade delete される各Todoの通知とリストリマインダー通知も明示的にキャンセルする（cascade delete 自体はキャンセル処理を伴わないため）
 - ドラッグで並び替え（リスト一覧・Pending/Completedセクション内のTodo）
 - エンプティステート表示
-- ホーム画面ウィジェット（Small/Medium/Large）
+- ホーム画面ウィジェット（Small/Medium/Large。iOS 27以上はExtra-Large〈縦長、`.systemExtraLargePortrait`〉も対応）
+  - Extra-Largeは専用ビューを作らず、`LargeWidgetView` をそのまま流用（`GeometryReader` で利用可能な高さから表示件数を動的計算する既存の仕組みがそのまま使えるため）。`supportedFamilies` への追加・エントリビューの分岐はいずれも `if #available(iOS 27.0, *)` でガード
+  - 「Show Completed」トグルはLargeとExtra-Largeで共通の効果を持つため、補足文言（Large only / Large・Extra Large only）もiOS 27以上かどうかで自動的に切り替わる
   - 表示するリストをウィジェット設定で選択可能
   - ウィジェット設定でテーマを選択（アプリ内で作成したテーマを適用）
   - ウィジェット設定で操作モードを選択（「タップで完了」／「読み取り専用」）。全サイズ共通
@@ -93,7 +95,7 @@ design/                   # アイコン制作用素材（Xcodeビルド対象�
   - About（バージョン情報）
 - ウィジェットテーマ管理（設定画面 → Widget Themes）
   - アプリ内でテーマを作成・編集・削除
-  - Small/Medium/Largeのリアルタイムプレビュー付き
+  - Small/Medium/Large（+ iOS 27以上はExtra-Large）のリアルタイムプレビュー付き。サイズ切り替えピッカーは横スクロール可能（画面幅やサイズ種類数に関わらずボタンサイズを一定に保つため）
   - アクセントカラー・背景色・テキスト色をColorPickerで自由に設定
   - 文字サイズ・行の高さ・チェックボックス位置・表示設定も編集可能
   - チェックボックスのデザインを10種類から選択可能（`WidgetCheckboxStyleValue`）
@@ -120,7 +122,8 @@ design/                   # アイコン制作用素材（Xcodeビルド対象�
 - アクセントカラーが明色（`isLight == true`）の場合、前景色は `Color(white: 0.3)`（濃いグレー）を使用。暗色の場合は `Color.white`。`isLight` は BT.601 輝度式（`0.299R + 0.587G + 0.114B > 0.6`）で判定。ダークモードに左右されない固定色を使うことで一貫したコントラストを確保
 - `UIColorPickerButton`（`WidgetThemeEditView.swift`）はウィジェットテーマ編集と `SettingsView` の両方から使用するため `internal`（非 `private`）
 - `WidgetThemeEditView` の Display セクションのトグルは `.tint(theme.accentColor)` で編集中テーマのアクセントカラーを反映
-- `WidgetThemeEditView` の縦向きプレビューは、高さの上限を300ptに固定（`maxPortraitPreviewContentHeight`）。Small/Medium/Largeに加え、将来追加するサイズ（Extra-Large等）がこれを超えて設定欄を圧迫しないようにするための上限で、ネイティブ高さがこれを超える場合のみ縮小される。また幅計測は専用のダミーView（`Color.clear`）を置かず、プレビュー用VStack自体に `.onGeometryChange` を付与して行う（レイアウト上の無駄な余白を避けるため）
+- `WidgetThemeEditView` の縦向きプレビューは、高さの上限を300ptに固定（`maxPortraitPreviewContentHeight`）。Small/Medium/Largeに加え、Extra-Largeのような背の高いプレビューがこれを超えて設定欄を圧迫しないようにするための上限で、ネイティブ高さがこれを超える場合のみ縮小される。また幅計測は専用のダミーView（`Color.clear`）を置かず、プレビュー用VStack自体に `.onGeometryChange` を付与して行う（レイアウト上の無駄な余白を避けるため）
+- `ExtraLargeWidgetPreview`（`WidgetPreviewViews.swift`）のネイティブ寸法（329 x 540pt）は実機のホーム画面を目視計測した暫定値。Apple公式ドキュメントに正確な寸法の記載がないため、実機の見た目と比較しながら今後調整する前提
 - `TodoList.swift`・`Todo.swift`・`WidgetTheme.swift` はメインアプリ（`todo-list`）・ウィジェット（`TodoListWidgetExtension`）両ターゲットに含める
 - ウィジェットテーマは `WidgetTheme`（`Codable & Sendable`）として App Group の UserDefaults（キー: `widgetThemes`）に JSON 保存
 - テーマの色は `ColorComponents`（RGBA）で保存。`nil` の場合はシステムカラー（自動）を使用

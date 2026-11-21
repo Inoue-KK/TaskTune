@@ -636,16 +636,21 @@ struct TodoWidgetEntryView: View {
     }
 
     var body: some View {
-        switch family {
-        case .systemSmall:
-            SmallWidgetView(entry: entry)
-                .widgetURL(widgetURL)
-        case .systemLarge:
+        if #available(iOS 27.0, *), family == .systemExtraLargePortrait {
             LargeWidgetView(entry: entry)
                 .widgetURL(widgetURL)
-        default:
-            MediumWidgetView(entry: entry)
-                .widgetURL(widgetURL)
+        } else {
+            switch family {
+            case .systemSmall:
+                SmallWidgetView(entry: entry)
+                    .widgetURL(widgetURL)
+            case .systemLarge:
+                LargeWidgetView(entry: entry)
+                    .widgetURL(widgetURL)
+            default:
+                MediumWidgetView(entry: entry)
+                    .widgetURL(widgetURL)
+            }
         }
     }
 }
@@ -655,13 +660,21 @@ struct TodoWidgetEntryView: View {
 struct TodoListWidget: Widget {
     let kind = "TodoListWidget"
 
+    private var supportedFamiliesList: [WidgetFamily] {
+        var families: [WidgetFamily] = [.systemSmall, .systemMedium, .systemLarge]
+        if #available(iOS 27.0, *) {
+            families.append(.systemExtraLargePortrait)
+        }
+        return families
+    }
+
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: kind, intent: SelectListIntent.self, provider: TodoWidgetProvider()) { entry in
             TodoWidgetEntryView(entry: entry)
         }
         .configurationDisplayName("TaskTune")
         .description("Customize the list and theme.")
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        .supportedFamilies(supportedFamiliesList)
         .contentMarginsDisabled()
     }
 }

@@ -26,6 +26,21 @@ struct WidgetThemeEditView: View {
         case small = "Small"
         case medium = "Medium"
         case large = "Large"
+        case extraLarge = "Extra Large"
+    }
+
+    private var availablePreviewSizes: [PreviewSize] {
+        if #available(iOS 27.0, *) {
+            return PreviewSize.allCases
+        }
+        return PreviewSize.allCases.filter { $0 != .extraLarge }
+    }
+
+    private var showCompletedQualifier: LocalizedStringKey {
+        if #available(iOS 27.0, *) {
+            return "(Large / Extra Large only)"
+        }
+        return "(Large only)"
     }
 
     init(theme: WidgetTheme, isModal: Bool = false, onSave: @escaping (WidgetTheme) -> Void) {
@@ -96,28 +111,30 @@ struct WidgetThemeEditView: View {
 
     private var previewPanel: some View {
         VStack(spacing: 16) {
-            // カスタムサイズピッカー
-            HStack(spacing: 6) {
-                ForEach(PreviewSize.allCases, id: \.self) { size in
-                    Button {
-                        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-                            previewSize = size
+            // カスタムサイズピッカー（サイズ種類が増えても画面幅に関わらず表示できるよう横スクロール可能にする）
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(availablePreviewSizes, id: \.self) { size in
+                        Button {
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+                                previewSize = size
+                            }
+                        } label: {
+                            Text(LocalizedStringKey(size.rawValue))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(previewSize == size ? .white : Color(.secondaryLabel))
+                                .padding(.horizontal, 18)
+                                .padding(.vertical, 7)
+                                .background(
+                                    previewSize == size
+                                        ? theme.accentColorComponents.color
+                                        : Color(.tertiarySystemFill),
+                                    in: Capsule()
+                                )
+                                .animation(.spring(response: 0.3, dampingFraction: 0.7), value: previewSize)
                         }
-                    } label: {
-                        Text(LocalizedStringKey(size.rawValue))
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(previewSize == size ? .white : Color(.secondaryLabel))
-                            .padding(.horizontal, 18)
-                            .padding(.vertical, 7)
-                            .background(
-                                previewSize == size
-                                    ? theme.accentColorComponents.color
-                                    : Color(.tertiarySystemFill),
-                                in: Capsule()
-                            )
-                            .animation(.spring(response: 0.3, dampingFraction: 0.7), value: previewSize)
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
                 }
             }
 
@@ -203,8 +220,15 @@ struct WidgetThemeEditView: View {
                         .tint(theme.accentColor)
                     Toggle("Show Completed Count", isOn: $theme.showCompletedCount)
                         .tint(theme.accentColor)
-                    Toggle("Show Completed (Large only)", isOn: $theme.showCompleted)
-                        .tint(theme.accentColor)
+                    Toggle(isOn: $theme.showCompleted) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Show Completed")
+                            Text(showCompletedQualifier)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .tint(theme.accentColor)
                 }
             }
             .listStyle(.insetGrouped)
@@ -237,6 +261,11 @@ struct WidgetThemeEditView: View {
                 .scaleEffect(scale(nativeWidth: 329, nativeHeight: 345), anchor: .center)
                 .frame(width: 329 * scale(nativeWidth: 329, nativeHeight: 345),
                        height: 345 * scale(nativeWidth: 329, nativeHeight: 345))
+        case .extraLarge:
+            ExtraLargeWidgetPreview(theme: theme, data: Self.previewData)
+                .scaleEffect(scale(nativeWidth: 329, nativeHeight: 540), anchor: .center)
+                .frame(width: 329 * scale(nativeWidth: 329, nativeHeight: 540),
+                       height: 540 * scale(nativeWidth: 329, nativeHeight: 540))
         }
     }
 

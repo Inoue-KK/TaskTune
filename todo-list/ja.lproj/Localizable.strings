@@ -131,10 +131,13 @@
 "Display" = "表示";
 "Show Remaining Count" = "残件数を表示";
 "Show Completed Count" = "完了数を表示";
-"Show Completed (Large only)" = "完了を表示（Largeのみ）";
+"Show Completed" = "完了を表示";
+"(Large only)" = "（Largeのみ）";
+"(Large / Extra Large only)" = "（Large / Extra Largeのみ）";
 "Small" = "Small";
 "Medium" = "Medium";
 "Large" = "Large";
+"Extra Large" = "Extra Large";
 
 /* Sound names and descriptions (SoundPickerView) */
 "Glint" = "チェック";
