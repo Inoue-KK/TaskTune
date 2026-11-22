@@ -34,6 +34,7 @@ todo-list/
 ├── EditTodoView.swift        # Todo編集シート（タイトル・期日・繰り返し変更）
 ├── NotificationManager.swift # UserNotifications管理（スケジュール・キャンセル・権限）
 ├── WeekdaySelectorView.swift # 曜日選択UI（Weekly繰り返し時に表示）
+├── NumberStepperField.swift  # +/-ボタン付き数値入力（タップでキーボード直接入力も可能）
 ├── RenameListView.swift      # リスト名変更シート
 ├── ListReminderView.swift    # リストリマインダー設定シート
 ├── WidgetThemeListView.swift # ウィジェットテーマ一覧（Settingsからpush遷移）
@@ -121,7 +122,7 @@ design/                   # アイコン制作用素材（Xcodeビルド対象�
 - サウンドは `AVAudioEngine` + `AVAudioPlayerNode` で波形を生成して再生（`AVAudioSession` カテゴリ `.ambient` でメディアボリューム連動）。ハプティクスは `.sensoryFeedback(.success)` を使用。どちらも Todo 完了時のみ発火
 - サウンドの種類は `CompletionSound` enum（`SettingsView.swift`）で管理。設定画面の「Sound Effect」から選択・プレビュー可能
 - 設定値は `@AppStorage`（`soundEnabled`・`hapticEnabled`・`selectedSound`・`accentColor`）で永続化
-- アクセントカラー（`accentColor`）は hex 文字列で保存。`Color(hex:)` / `.hexString` / `.isLight` 拡張（`SettingsView.swift`）で変換・明度判定。適用箇所：+ ボタン（`.glassEffect` tint・アイコン色）・Todoチェックマーク（`.symbolRenderingMode(.palette)` で丸とチェックを独立指定）・各種トグルスイッチ（Sound / Haptic / Due Date）・Add/Save/Add List ボタン背景・WeekdaySelectorView の選択曜日。歯車アイコンはシステムデフォルト色（淡い色を選んだ際の視認性確保のため）。テキストへのグローバル tint は使わない
+- アクセントカラー（`accentColor`）は hex 文字列で保存。`Color(hex:)` / `.hexString` / `.isLight` 拡張（`SettingsView.swift`）で変換・明度判定。適用箇所：+ ボタン（`.glassEffect` tint・アイコン色）・Todoチェックマーク（`.symbolRenderingMode(.palette)` で丸とチェックを独立指定）・各種トグルスイッチ（Sound / Haptic / Due Date / List Reminder の Notify・Repeat）・Add/Save/Add List ボタン背景・WeekdaySelectorView の選択曜日。歯車アイコンはシステムデフォルト色（淡い色を選んだ際の視認性確保のため）。テキストへのグローバル tint は使わない
 - アクセントカラーが明色（`isLight == true`）の場合、前景色は `Color(white: 0.3)`（濃いグレー）を使用。暗色の場合は `Color.white`。`isLight` は BT.601 輝度式（`0.299R + 0.587G + 0.114B > 0.6`）で判定。ダークモードに左右されない固定色を使うことで一貫したコントラストを確保
 - `UIColorPickerButton`（`WidgetThemeEditView.swift`）はウィジェットテーマ編集と `SettingsView` の両方から使用するため `internal`（非 `private`）
 - `WidgetThemeEditView` の Display セクションのトグルは `.tint(theme.accentColor)` で編集中テーマのアクセントカラーを反映
@@ -144,8 +145,8 @@ design/                   # アイコン制作用素材（Xcodeビルド対象�
 - 通知は `NotificationManager`（`@MainActor` シングルトン）が一元管理。`UNUserNotificationCenterDelegate` を実装してフォアグラウンド時もバナー表示。通知の `userInfo` に `notificationID`・`listTitle` を埋め込み。「Mark Complete」アクション（カテゴリ `TODO_DUE`）で通知から直接完了し、再 `schedule(for:)` で現サイクルを抑止
 - 繰り返しTodoの通知IDスキームは `"\(notificationID)_\(index)"`（index は 0..N-1 のサイクル先読み順）。`cancel(for:)` は新旧スキーム互換のため `_0..N-1` と旧曜日番号 `_1..7` を両方キャンセル
 - 繰り返しTodoの自動前進ロジックは `todo_listApp.swift` の `advanceOverdueRepeatingTodos(in:)` 関数で実装。`nextCycleDate` を使い曜日指定/インターバル両対応で過ぎたサイクル数を `cycles` としてカウント。dueDate が未来でも各 todo について `schedule(for:)` を呼び出し、発火済み通知の補充（top-up）を行う
-- `WeekdaySelectorView` は曜日選択 UI コンポーネント。各曜日を `.glassEffect(in: Circle())` で Liquid Glass スタイルで表示。選択時は `.regular.tint(.blue)` で青いガラス。`DragGesture` でプレス状態を管理し、プレス中は `scaleEffect(1.18)` + `spring(bounce: 0.6)` でバウンス
-- `AddTodoView`・`EditTodoView` のシート高さはともに内部の `selectedDetent` で動的に切り替え（340pt / 600pt / 700pt）。期日なし=340、期日あり=600、繰り返し+終了条件値あり=700
+- `WeekdaySelectorView` は曜日選択 UI コンポーネント。各曜日を `.glassEffect(in: Circle())` で Liquid Glass スタイルで表示。選択時は `.regular.tint(アクセントカラー)` で色付きガラス（未選択時は `.regular`）。`DragGesture` でプレス状態を管理し、プレス中は `scaleEffect(1.18)` + `spring(bounce: 0.6)` でバウンス
+- `AddTodoView`・`EditTodoView`・`ListReminderView` のシート高さはいずれも内部の `selectedDetent` で動的に切り替え（340pt / 600pt / 700pt）。期日・リマインダーなし=340、あり=600、繰り返し+終了条件値あり=700
 - `TodoList` モデルはリマインダー用プロパティ（`reminderEnabled`・`reminderTime`・`reminderRepeatInterval`・`reminderRepeatIntervalCount`・`reminderWeekdays`・`reminderRepeatEndCondition`・`reminderRepeatEndCount`・`reminderRepeatEndDate`・`reminderOccurrenceCount`・`reminderLastScheduledCount`・`reminderNotificationID`）を持つ。SwiftData のライトウェイトマイグレーションで自動対応
 - リストリマインダーの通知IDスキームは `"list_reminder_\(list.reminderNotificationID)"`（単発）・`"list_reminder_\(list.reminderNotificationID)_\(index)"`（繰り返し）・`"list_reminder_\(list.reminderNotificationID)_\(weekday)_\(index)"`（Weekly曜日指定）。`reminderNotificationID`（`String = UUID().uuidString`）は通知ID専用の固定UUIDで、`Todo.notificationID` と同じ理由（SwiftDataが自動生成する `id`/`PersistentIdentifier` は保存タイミングによって値が変わり得て通知IDの材料には使えない）で追加した。かつては `list.id` を直接使っており、それが原因で同一リマインダーのキャンセルと再登録のIDが食い違い、同一時刻宛ての通知が重複登録される不具合があった（2026-11-22修正）。`cancelListReminder` は全パターンを一括キャンセル（pending・配信済み双方を削除。以前は配信済みの削除が漏れており、発火済みの通知が消えずに残り続けていた）。`reminderLastScheduledCount` で前回スケジュール件数を記録し、フォアグラウンド復帰時に発火済み件数を算出して `reminderOccurrenceCount` を更新（After N 終了条件の追跡に使用）
 - `NotificationManager.rescheduleAllListReminders(lists:)`（フォアグラウンド復帰のたびに全リスト分呼ばれる）は、先頭で `guard list.reminderEnabled else { continue }` によりリマインダー未使用のリストを即スキップする。リマインダーOFF時点で`cancelListReminder`は既に呼ばれ済みのため、以降のフォアグラウンド復帰でも改めてキャンセルし直す必要はない（無駄な64件ぶんのID生成・通知API呼び出しを避けるための最適化、2026-11-22追加）
