@@ -75,6 +75,7 @@ design/                   # アイコン制作用素材（Xcodeビルド対象�
 - エンプティステート表示
 - ホーム画面ウィジェット（Small/Medium/Large。iOS 27以上はExtra-Large〈縦長、`.systemExtraLargePortrait`〉も対応）
   - Extra-Largeは専用ビューを作らず、`LargeWidgetView` をそのまま流用（`GeometryReader` で利用可能な高さから表示件数を動的計算する既存の仕組みがそのまま使えるため）。`supportedFamilies` への追加・エントリビューの分岐はいずれも `if #available(iOS 27.0, *)` でガード
+  - Large/Extra-LargeのPending/Completed表示件数は、Pendingを優先して実際に必要な行数だけ確保し、余った高さをCompletedに回す方式（`normalTodoList(availableHeight:)`）。Pendingの件数が少ない時はCompletedがその分多く表示される。以前は固定6:4比率で分割しており、Pendingが少ないと下半分が空白のまま残るバグがあった（2026-11-22修正）。同じロジックが `WidgetPreviewViews.swift` の `LargeWidgetPreview`・`ExtraLargeWidgetPreview` にも重複しているため、修正時は3箇所とも揃えること
   - 「Show Completed」トグルはLargeとExtra-Largeで共通の効果を持つため、補足文言（Large only / Large・Extra Large only）もiOS 27以上かどうかで自動的に切り替わる
   - 表示するリストをウィジェット設定で選択可能
   - ウィジェット設定でテーマを選択（アプリ内で作成したテーマを適用）

@@ -278,10 +278,10 @@ struct LargeWidgetPreview: View {
     private var todoList: some View {
         let showCompletedSection = theme.showCompleted && !data.completedTodos.isEmpty
         let rowH = theme.estimatedRowHeight
-        let pendingHeight: CGFloat = showCompletedSection ? innerHeight * 0.6 : innerHeight
-        let completedHeight: CGFloat = innerHeight * 0.4
-        let pendingCount = max(1, Int(pendingHeight / rowH))
-        let completedCount = max(1, Int(completedHeight / rowH))
+        let totalRows = max(1, Int(innerHeight / rowH))
+        // Pendingを優先し、実際に使う行数だけ確保。余った分はCompletedに回す
+        let pendingCount = theme.showCompleted ? min(data.pendingTodos.count, totalRows) : totalRows
+        let completedCount = theme.showCompleted ? max(0, totalRows - pendingCount) : 0
         let pendingToShow = Array(data.pendingTodos.prefix(pendingCount))
         let remaining = data.totalPending - pendingToShow.count
 
@@ -337,10 +337,10 @@ struct ExtraLargeWidgetPreview: View {
     private var todoList: some View {
         let showCompletedSection = theme.showCompleted && !data.completedTodos.isEmpty
         let rowH = theme.estimatedRowHeight
-        let pendingHeight: CGFloat = showCompletedSection ? innerHeight * 0.6 : innerHeight
-        let completedHeight: CGFloat = innerHeight * 0.4
-        let pendingCount = max(1, Int(pendingHeight / rowH))
-        let completedCount = max(1, Int(completedHeight / rowH))
+        let totalRows = max(1, Int(innerHeight / rowH))
+        // Pendingを優先し、実際に使う行数だけ確保。余った分はCompletedに回す
+        let pendingCount = theme.showCompleted ? min(data.pendingTodos.count, totalRows) : totalRows
+        let completedCount = theme.showCompleted ? max(0, totalRows - pendingCount) : 0
         let pendingToShow = Array(data.pendingTodos.prefix(pendingCount))
         let remaining = data.totalPending - pendingToShow.count
 

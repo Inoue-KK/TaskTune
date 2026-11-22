@@ -582,10 +582,10 @@ struct LargeWidgetView: View {
     private func normalTodoList(availableHeight: CGFloat) -> some View {
         let showCompletedSection = entry.theme.showCompleted && !entry.completedTodos.isEmpty
         let rowH = entry.theme.estimatedRowHeight
-        let pendingHeight = entry.theme.showCompleted ? availableHeight * 0.6 : availableHeight
-        let completedHeight = availableHeight * 0.4
-        let pendingCount = max(1, Int(pendingHeight / rowH))
-        let completedCount = max(1, Int(completedHeight / rowH))
+        let totalRows = max(1, Int(availableHeight / rowH))
+        // Pendingを優先し、実際に使う行数だけ確保。余った分はCompletedに回す
+        let pendingCount = entry.theme.showCompleted ? min(entry.pendingTodos.count, totalRows) : totalRows
+        let completedCount = entry.theme.showCompleted ? max(0, totalRows - pendingCount) : 0
         let pendingToShow = Array(entry.pendingTodos.prefix(pendingCount))
         let remaining = entry.totalPending - pendingToShow.count
 
