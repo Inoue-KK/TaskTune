@@ -110,7 +110,7 @@ design/                   # アイコン制作用素材（Xcodeビルド対象�
 - `TodoList.sortOrder` と `Todo.sortOrder` で並び順を永続管理（ドラッグ並び替え時に更新）
 - システムカラーを使用してダーク/ライトモードに自動対応
 - ローカライズは英語（en）・日本語（ja）に対応済み。`Text("literal")` は `LocalizedStringKey` として自動ローカライズ。変数文字列は `Text(LocalizedStringKey(variable))` または `NSLocalizedString` を使用
-- iCloud同期（CloudKit連携）は **Apple Developer Program（年間$99）への加入が必須** のため、現時点では対応しない。リリース時に有料契約が整っていれば対応を検討する
+- iCloud同期（CloudKit連携）は未実装。Apple Developer Programには加入済みのため技術的な障害はないが、対応するかどうかは別途設計相談の上で判断する
 - 不要な抽象化を避け、最小限のコードで実装する
 - App Group（`group.com.inoue-kk.tasktune`）経由でメインアプリとウィジェットがSwiftDataストアを共有
 - ウィジェットとのディープリンクはURLスキーム `tasktune://list/{リスト名}` を使用
