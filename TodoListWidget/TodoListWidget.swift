@@ -191,7 +191,7 @@ struct TodoWidgetProvider: AppIntentTimelineProvider {
             // Entry 1: show just-completed item as checked in its original position
             let flashEntry = fetchEntry(for: configuration, date: now, justCompleted: info)
             // Entry 2: normal state
-            let normalEntry = fetchEntry(for: configuration, date: now.addingTimeInterval(1.5))
+            let normalEntry = fetchEntry(for: configuration, date: now.addingTimeInterval(0.5))
             return Timeline(entries: [flashEntry, normalEntry], policy: .after(nextUpdate))
         }
 
