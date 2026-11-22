@@ -221,8 +221,10 @@ class NotificationManager: NSObject {
     func rescheduleAllListReminders(lists: [TodoList]) async {
         let pendingIDs = Set(await UNUserNotificationCenter.current().pendingNotificationRequests().map { $0.identifier })
         for list in lists {
+            // リマインダー未使用のリストは、解除済み時点で既にキャンセル済みなので何もせずスキップ
+            guard list.reminderEnabled else { continue }
             // 単発（繰り返しなし）のリマインダーは発火後に残す意味がないため、過去日時になった時点で解除する
-            if list.reminderEnabled, list.reminderRepeatInterval == nil,
+            if list.reminderRepeatInterval == nil,
                let reminderTime = list.reminderTime, reminderTime <= Date() {
                 list.reminderEnabled = false
                 list.reminderTime = nil
