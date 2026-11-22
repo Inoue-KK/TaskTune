@@ -26,6 +26,9 @@ class TodoList {
     var reminderRepeatEndDate: Date? = nil
     var reminderOccurrenceCount: Int = 0
     var reminderLastScheduledCount: Int = 0
+    /// リストリマインダー通知IDの生成に使う固定のUUID。SwiftDataが自動生成する `id`（PersistentIdentifier）は
+    /// 保存前後で値が変わりうるため通知IDの材料には使えず、Todo.notificationID と同様に専用のUUIDを持たせる
+    var reminderNotificationID: String = UUID().uuidString
 
     init(title: String, sortOrder: Int = 0) {
         self.title = title

@@ -106,12 +106,12 @@ class NotificationManager: NSObject {
             let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
             let id: String
             if list.reminderRepeatInterval == nil {
-                id = "list_reminder_\(list.id)"
+                id = "list_reminder_\(list.reminderNotificationID)"
             } else if usesWeekdays {
                 let weekday = Calendar.current.component(.weekday, from: date)
-                id = "list_reminder_\(list.id)_\(weekday)_\(index)"
+                id = "list_reminder_\(list.reminderNotificationID)_\(weekday)_\(index)"
             } else {
-                id = "list_reminder_\(list.id)_\(index)"
+                id = "list_reminder_\(list.reminderNotificationID)_\(index)"
             }
             try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
         }
@@ -140,10 +140,12 @@ class NotificationManager: NSObject {
         var dates: [Date] = []
 
         if interval == .weekly && !list.reminderWeekdays.isEmpty {
+            // 曜日ごとに候補日を集めてから全体を日付順にソートし、最後にまとめて limit 件へ絞る
+            // （曜日ごとに limit 件ずつ確保すると、選択曜日数 × limit 件が pending のまま残ってしまう）
             for weekday in list.reminderWeekdays.sorted() {
                 var current = nextWeekdayOccurrence(after: now, weekdays: [weekday], time: reminderTime)
                 var count = 0
-                while count < limit {
+                while count < maxOccurrences {
                     if let end = endDate, current > end { break }
                     dates.append(current)
                     count += 1
@@ -151,6 +153,7 @@ class NotificationManager: NSObject {
                     current = next
                 }
             }
+            dates.sort()
         } else {
             var current = reminderTime
             if current <= now {
@@ -169,22 +172,23 @@ class NotificationManager: NSObject {
             }
         }
 
-        return Array(dates.prefix(maxOccurrences))
+        return Array(dates.prefix(limit))
     }
 
     func cancelListReminder(for list: TodoList) {
-        var ids = ["list_reminder_\(list.id)"]
+        var ids = ["list_reminder_\(list.reminderNotificationID)"]
         for i in 0..<Self.maxScheduledOccurrences {
-            ids.append("list_reminder_\(list.id)_\(i)")
+            ids.append("list_reminder_\(list.reminderNotificationID)_\(i)")
         }
         for weekday in 1...7 {
-            ids.append("list_reminder_\(list.id)_\(weekday)")
+            ids.append("list_reminder_\(list.reminderNotificationID)_\(weekday)")
             for i in 0..<Self.maxScheduledOccurrences {
-                ids.append("list_reminder_\(list.id)_\(weekday)_\(i)")
+                ids.append("list_reminder_\(list.reminderNotificationID)_\(weekday)_\(i)")
             }
         }
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: ids)
+        center.removeDeliveredNotifications(withIdentifiers: ids)
     }
 
     struct RebuildResult {
@@ -226,7 +230,7 @@ class NotificationManager: NSObject {
                 continue
             }
             if let endCond = list.reminderRepeatEndCondition, endCond == .afterCount, list.reminderLastScheduledCount > 0 {
-                let listPrefix = "list_reminder_\(list.id)"
+                let listPrefix = "list_reminder_\(list.reminderNotificationID)"
                 let stillPending = pendingIDs.filter { $0.hasPrefix(listPrefix) }.count
                 let fired = max(0, list.reminderLastScheduledCount - stillPending)
                 list.reminderOccurrenceCount += fired
