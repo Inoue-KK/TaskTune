@@ -95,6 +95,17 @@
 "Widget Themes" = "ウィジェットテーマ";
 "About" = "バージョン情報";
 "Version" = "バージョン";
+"Help" = "ヘルプ";
+"If you're having notification issues" = "通知の動作に問題がある場合";
+"Rebuild Notifications" = "通知のリフレッシュ";
+"Rebuild Notifications?" = "通知をリフレッシュしますか？";
+"This clears all scheduled notifications and recreates them based on your current todos and reminders." = "現在のTodoの期日設定・リストのリマインダー設定をもとに、通知をもう一度登録し直します。";
+"Rebuild" = "リフレッシュ";
+"Notifications Rebuilt" = "通知をリフレッシュしました";
+"OK" = "OK";
+"If this doesn't help, please report the issue to the developer." = "改善しない場合は、お手数ですが開発者までご報告ください。";
+"You have a lot of todos and reminders, so some notifications may not have been registered." = "Todo・リマインダーの件数が多いため、一部の通知が登録できていない可能性があります。";
+"Enable notifications in Settings for this to take effect." = "通知が無効になっています。設定で有効にしてから実行してください。";
 
 /* WidgetThemeListView */
 "No themes yet" = "テーマがありません";

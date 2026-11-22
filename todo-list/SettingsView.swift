@@ -223,6 +223,14 @@ struct SettingsView: View {
                     settingsLabel("Version", systemImage: "info.circle")
                 }
             }
+
+            Section {
+                NavigationLink {
+                    HelpView()
+                } label: {
+                    settingsLabel("Help", systemImage: "questionmark.circle")
+                }
+            }
         }
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)

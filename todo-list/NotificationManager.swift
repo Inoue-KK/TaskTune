@@ -53,19 +53,20 @@ class NotificationManager: NSObject {
         await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
     }
 
-    func schedule(for todo: Todo) async {
+    @discardableResult
+    func schedule(for todo: Todo) async -> Int {
         let center = UNUserNotificationCenter.current()
         cancel(for: todo)
 
-        guard let dueDate = todo.dueDate else { return }
+        guard let dueDate = todo.dueDate else { return 0 }
 
         // 単発（繰り返しなし）
         if todo.repeatInterval == nil {
-            guard !todo.isCompleted, dueDate > Date() else { return }
+            guard !todo.isCompleted, dueDate > Date() else { return 0 }
             let content = makeContent(for: todo, dueDate: dueDate)
             let trigger = makeTrigger(for: dueDate)
             try? await center.add(UNNotificationRequest(identifier: todo.notificationID, content: content, trigger: trigger))
-            return
+            return 1
         }
 
         // 繰り返し: 未来 N サイクル分を先読み登録（完了済みなら現サイクルはスキップ）
@@ -76,22 +77,24 @@ class NotificationManager: NSObject {
             let id = "\(todo.notificationID)_\(index)"
             try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
         }
+        return dates.count
     }
 
-    func scheduleListReminder(for list: TodoList) async {
+    @discardableResult
+    func scheduleListReminder(for list: TodoList) async -> Int {
         cancelListReminder(for: list)
-        guard list.reminderEnabled, list.reminderTime != nil else { return }
+        guard list.reminderEnabled, list.reminderTime != nil else { return 0 }
 
         let pendingCount = list.todos.filter { !$0.isCompleted }.count
         guard pendingCount > 0 else {
             list.reminderLastScheduledCount = 0
-            return
+            return 0
         }
 
         let dates = upcomingListReminderDates(for: list)
         guard !dates.isEmpty else {
             list.reminderLastScheduledCount = 0
-            return
+            return 0
         }
 
         let center = UNUserNotificationCenter.current()
@@ -114,6 +117,7 @@ class NotificationManager: NSObject {
         }
 
         list.reminderLastScheduledCount = dates.count
+        return dates.count
     }
 
     private func upcomingListReminderDates(for list: TodoList) -> [Date] {
@@ -181,6 +185,33 @@ class NotificationManager: NSObject {
         }
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: ids)
+    }
+
+    struct RebuildResult {
+        var authorized: Bool
+        /// iOSのアプリごと通知登録上限（64件）等により、意図した件数より少なく登録された可能性がある場合に true
+        var possiblyIncomplete: Bool
+    }
+
+    /// 未知の不具合で通知がズレた場合の保険機能。保留中の通知を全消去し、現在のTodo・リマインダー設定から再構築する
+    func rebuildAllNotifications(lists: [TodoList]) async -> RebuildResult {
+        guard await authorizationStatus() != .denied else {
+            return RebuildResult(authorized: false, possiblyIncomplete: false)
+        }
+
+        let center = UNUserNotificationCenter.current()
+        center.removeAllPendingNotificationRequests()
+
+        var attempted = 0
+        for list in lists {
+            for todo in list.todos {
+                attempted += await schedule(for: todo)
+            }
+            attempted += await scheduleListReminder(for: list)
+        }
+
+        let actual = await center.pendingNotificationRequests().count
+        return RebuildResult(authorized: true, possiblyIncomplete: actual < attempted)
     }
 
     func rescheduleAllListReminders(lists: [TodoList]) async {

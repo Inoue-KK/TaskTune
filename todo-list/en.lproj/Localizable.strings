@@ -95,6 +95,17 @@
 "Widget Themes" = "Widget Themes";
 "About" = "About";
 "Version" = "Version";
+"Help" = "Help";
+"If you're having notification issues" = "If you're having notification issues";
+"Rebuild Notifications" = "Rebuild Notifications";
+"Rebuild Notifications?" = "Rebuild Notifications?";
+"This clears all scheduled notifications and recreates them based on your current todos and reminders." = "This clears all scheduled notifications and recreates them based on your current todos and reminders.";
+"Rebuild" = "Rebuild";
+"Notifications Rebuilt" = "Notifications Rebuilt";
+"OK" = "OK";
+"If this doesn't help, please report the issue to the developer." = "If this doesn't help, please report the issue to the developer.";
+"You have a lot of todos and reminders, so some notifications may not have been registered." = "You have a lot of todos and reminders, so some notifications may not have been registered.";
+"Enable notifications in Settings for this to take effect." = "Enable notifications in Settings for this to take effect.";
 
 /* WidgetThemeListView */
 "No themes yet" = "No themes yet";

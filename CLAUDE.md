@@ -28,6 +28,7 @@ todo-list/
 ├── ListsView.swift           # ホーム画面（リスト一覧・ディープリンク対応）
 ├── ContentView.swift         # リスト詳細画面（Todo一覧・セクション分け）
 ├── SettingsView.swift        # 設定画面（Form・push遷移）
+├── HelpView.swift            # ヘルプ画面（Settingsからpush遷移。通知トラブルシューティング用）
 ├── AddListView.swift         # リスト追加シート
 ├── AddTodoView.swift         # Todo追加シート（期日・繰り返し設定トグル付き）
 ├── EditTodoView.swift        # Todo編集シート（タイトル・期日・繰り返し変更）
@@ -93,6 +94,7 @@ design/                   # アイコン制作用素材（Xcodeビルド対象�
   - Sound・Haptic Feedbackのトグル（`@AppStorage` で永続化）
   - Sound有効時にSound Effect選択画面へのNavigationLink表示（タップでプレビュー再生）
   - About（バージョン情報）
+  - Help（Aboutの下）：`HelpView`へのpush遷移。未知の不具合で通知がズレた場合の保険機能「通知のリフレッシュ」ボタンを配置。症状説明・ボタン・「改善しない場合は開発者まで報告してください」の案内文で構成し、設定一覧に直接置かず一段ワンクッションを置くことで、通常は使わない機能であることを示す。ボタン押下→確認アラート→実行→完了アラートの流れ。保留中の全通知を消去し、現在のTodo・リストリマインダー設定から再登録する（データ自体は変更しない）。通知権限がOFFの場合は実行前に検知し「Notifications Disabled」アラート（Open Settings誘導）を表示。iOSのアプリごと通知登録上限（64件）超過等により意図した件数より少なく登録された可能性がある場合は、完了アラートにその旨の注意文を追加表示
 - ウィジェットテーマ管理（設定画面 → Widget Themes）
   - アプリ内でテーマを作成・編集・削除
   - Small/Medium/Large（+ iOS 27以上はExtra-Large）のリアルタイムプレビュー付き。サイズ切り替えピッカーは横スクロール可能（画面幅やサイズ種類数に関わらずボタンサイズを一定に保つため）
@@ -146,6 +148,7 @@ design/                   # アイコン制作用素材（Xcodeビルド対象�
 - `TodoList` モデルはリマインダー用プロパティ（`reminderEnabled`・`reminderTime`・`reminderRepeatInterval`・`reminderRepeatIntervalCount`・`reminderWeekdays`・`reminderRepeatEndCondition`・`reminderRepeatEndCount`・`reminderRepeatEndDate`・`reminderOccurrenceCount`・`reminderLastScheduledCount`）を持つ。SwiftData のライトウェイトマイグレーションで自動対応
 - リストリマインダーの通知IDスキームは `"list_reminder_\(list.id)"`（単発）・`"list_reminder_\(list.id)_\(index)"`（繰り返し）・`"list_reminder_\(list.id)_\(weekday)_\(index)"`（Weekly曜日指定）。`cancelListReminder` は全パターンを一括キャンセル。`reminderLastScheduledCount` で前回スケジュール件数を記録し、フォアグラウンド復帰時に発火済み件数を算出して `reminderOccurrenceCount` を更新（After N 終了条件の追跡に使用）
 - `WeekdaySelectorView` を使うシートは `.presentationBackground(.background)` が必須（省略すると Liquid Glass が描画されずジェスチャーも正常動作しない）
+- `NotificationManager.rebuildAllNotifications(lists:)`：設定画面 → Help画面の「通知のリフレッシュ」ボタンから呼び出す保険機能。通知権限が `.denied` の場合は何もせず `RebuildResult(authorized: false, ...)` を返す。それ以外は `removeAllPendingNotificationRequests()` で保留中の全通知（本アプリ分のみ。通知センターはアプリごとにサンドボックスされているため他アプリへの影響はない）を消去後、全リストの全Todoに対して `schedule(for:)`、各リストに対して `scheduleListReminder(for:)` を呼び直す。Todo・リストのデータ自体は変更せず、通知登録のみをやり直す。`schedule(for:)`・`scheduleListReminder(for:)` は登録を試みた件数（`@discardableResult` の `Int` 戻り値）を返すようになっており、その合計（attempted）と実行後の実際の pending 件数を比較し、少なければ `possiblyIncomplete: true` を返す（iOSのアプリごと通知登録上限64件超過等の検知に使用。`try?` でエラーを握り潰しているため個別の失敗検知はできないが、この差分比較で間接的に検知する）
 
 ## シートUI共通仕様
 
