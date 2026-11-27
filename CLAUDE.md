@@ -40,6 +40,10 @@ todo-list/
 ├── WidgetThemeListView.swift # ウィジェットテーマ一覧（Settingsからpush遷移）
 ├── WidgetThemeEditView.swift # ウィジェットテーマ編集（ColorPicker・プレビュー）
 ├── WidgetPreviewViews.swift  # ウィジェットプレビュー用ビュー（WidgetKit非依存）
+├── Info.plist                # URLスキーム（tasktune）登録・暗号化申告
+├── PrivacyInfo.xcprivacy     # プライバシーマニフェスト（UserDefaults API の使用理由）
+├── todo-list.entitlements    # App Group
+├── Assets.xcassets/          # アプリアイコン（Light/Dark/Tinted）・AccentColor
 ├── en.lproj/
 │   └── Localizable.strings   # 英語ローカライズ文字列
 └── ja.lproj/
@@ -48,10 +52,15 @@ todo-list/
 TodoListWidget/
 ├── TodoListWidgetBundle.swift  # ウィジェットのエントリポイント（@main）
 ├── TodoListWidget.swift        # ウィジェット実装（Small/Medium/Large・インタラクティブ対応。iOS 27以上はExtra-Largeも対応）
+├── Info.plist                  # WidgetKit Extension 設定
+├── PrivacyInfo.xcprivacy       # プライバシーマニフェスト（UserDefaults API の使用理由）
+├── Assets.xcassets/            # ウィジェット用 AccentColor・WidgetBackground
 ├── en.lproj/
 │   └── Localizable.strings   # ウィジェット Extension 用英語ローカライズ
 └── ja.lproj/
     └── Localizable.strings   # ウィジェット Extension 用日本語ローカライズ
+
+TodoListWidgetExtension.entitlements  # ウィジェット Extension の App Group（リポジトリ直下に配置）
 
 icon-design/              # アイコン制作用素材（Xcodeビルド対象外）
 └── TaskTune.icon/        # Icon Composer のアイコンソース。アプリが使うのは書き出し済みの Assets.xcassets 内 PNG
