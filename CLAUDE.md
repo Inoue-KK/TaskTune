@@ -53,7 +53,8 @@ TodoListWidget/
 └── ja.lproj/
     └── Localizable.strings   # ウィジェット Extension 用日本語ローカライズ
 
-design/                   # アイコン制作用素材（Xcodeビルド対象外）
+icon-design/              # アイコン制作用素材（Xcodeビルド対象外）
+└── TaskTune.icon/        # Icon Composer のアイコンソース。アプリが使うのは書き出し済みの Assets.xcassets 内 PNG
 ```
 
 ## 主な機能
