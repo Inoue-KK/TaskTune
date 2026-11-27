@@ -168,5 +168,5 @@ icon-design/              # アイコン制作用素材（Xcodeビルド対象�
 
 - `AddListView`・`RenameListView` は `presentationDetents([.height(280)])` で固定高さ。`AddTodoView`・`EditTodoView`・`ListReminderView` は設定内容に応じて動的に切り替え（設計方針の `selectedDetent` の項を参照）
 - `presentationCornerRadius(20)` で角丸
-- Add/Saveボタン：青のフルボタン（未入力時は `Color.primary.opacity(0.06)` 背景 + secondary テキストで控えめに非活性表示）
+- Add/Saveボタン：アクセントカラーのフルボタン（未入力時は `Color.primary.opacity(0.06)` 背景 + secondary テキストで控えめに非活性表示）
 - Cancelボタン：セカンダリカラーのテキストボタン
