@@ -30,8 +30,8 @@ Daily, weekly (by weekday), monthly, and yearly recurrence with end conditions.
 未完了件数がある場合のみ発火するリスト単位のリマインダー通知。  
 Per-list reminder notifications that fire only when incomplete tasks exist.
 - **ホーム画面ウィジェット / Home screen widgets**  
-Small・Medium・Large の3サイズ。タップで完了できるインタラクティブモードと読み取り専用モードを選択可能。  
-Three widget sizes with interactive tap-to-complete or read-only mode.
+Small・Medium・Large の3サイズ（iOS 27以降は Extra Large にも対応）。タップで完了できるインタラクティブモードと読み取り専用モードを選択可能。  
+Small, Medium, and Large sizes (plus Extra Large on iOS 27+) with interactive tap-to-complete or read-only mode.
 - **ウィジェットテーマ / Widget themes**  
 アクセントカラー・背景色・テキスト色・チェックボックスデザインなどを自由にカスタマイズしたテーマを複数保存可能。  
 Create and save multiple themes with custom colors, fonts, and checkbox styles.
