@@ -6,6 +6,7 @@
 - コミットメッセージは英語・Conventional Commits 形式・1行のみ（本文・箇条書き不可）
 - コミット粒度は機能単位で細かく。複数の独立した変更は別コミットにする
 - 実機動作確認の返答があるまでコミットしない
+- コミット時は Git 管理外の pre-commit hook（`.git/hooks/pre-commit`）が、本物の識別子（Bundle ID・App Group ID・Team ID）がコミット対象に含まれていないかを検査する。`--no-verify` などで hook を迂回しないこと
 
 シンプルでモダンなデザインのiOS向けTodoリストアプリ。アプリ名は **TaskTune**。
 
