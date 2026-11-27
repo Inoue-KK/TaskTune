@@ -114,7 +114,7 @@ design/                   # アイコン制作用素材（Xcodeビルド対象�
 - ローカライズは英語（en）・日本語（ja）に対応済み。`Text("literal")` は `LocalizedStringKey` として自動ローカライズ。変数文字列は `Text(LocalizedStringKey(variable))` または `NSLocalizedString` を使用
 - iCloud同期（CloudKit連携）は未実装。Apple Developer Programには加入済みのため技術的な障害はないが、対応するかどうかは別途設計相談の上で判断する
 - 不要な抽象化を避け、最小限のコードで実装する
-- App Group（`group.com.inoue-kk.tasktune`）経由でメインアプリとウィジェットがSwiftDataストアを共有
+- App Group（`group.com.yourname.tasktune`）経由でメインアプリとウィジェットがSwiftDataストアを共有
 - ウィジェットとのディープリンクはURLスキーム `tasktune://list/{リスト名}` を使用
 - `ListsView` は `NavigationPath` でプログラマティックナビゲーションに対応。`.toolbarTitleDisplayMode(.inline)` でタイトルを常に中央固定
 - 設定画面（`SettingsView`）は `ListsView` の `NavigationStack` 内に push 遷移。独自の `NavigationStack` を持たない
