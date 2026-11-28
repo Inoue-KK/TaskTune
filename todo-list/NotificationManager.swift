@@ -218,6 +218,20 @@ class NotificationManager: NSObject {
         return RebuildResult(authorized: true, possiblyIncomplete: actual < attempted)
     }
 
+    /// reminderNotificationID を後から追加したため、追加前から存在したリストには SwiftData のマイグレーションで
+    /// 全件同じ初期値が入っている。重複しているリストに新しいIDを振り直し、共通IDで登録されていた通知を消す
+    func repairDuplicateListReminderIDs(lists: [TodoList]) {
+        let duplicates = Dictionary(grouping: lists, by: \.reminderNotificationID).values.filter { $0.count > 1 }
+        for group in duplicates {
+            cancelListReminder(for: group[0])
+            for list in group {
+                list.reminderNotificationID = UUID().uuidString
+                // 新しいIDの通知はまだ0件のため、前回件数を残すと発火済み件数を誤って加算してしまう
+                list.reminderLastScheduledCount = 0
+            }
+        }
+    }
+
     func rescheduleAllListReminders(lists: [TodoList]) async {
         let pendingIDs = Set(await UNUserNotificationCenter.current().pendingNotificationRequests().map { $0.identifier })
         for list in lists {

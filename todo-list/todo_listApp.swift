@@ -143,6 +143,7 @@ struct todo_listApp: App {
                 Task {
                     await advanceOverdueRepeatingTodos(in: container)
                     let lists = (try? container.mainContext.fetch(FetchDescriptor<TodoList>())) ?? []
+                    NotificationManager.shared.repairDuplicateListReminderIDs(lists: lists)
                     await NotificationManager.shared.rescheduleAllListReminders(lists: lists)
                 }
             }
