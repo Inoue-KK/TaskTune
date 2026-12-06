@@ -99,6 +99,20 @@ struct CompleteTodoIntent: AppIntent {
     }
 }
 
+// MARK: - List Names Provider
+
+/// 旧バージョンの `SelectListIntent.listTitle` の選択肢。設定画面には表示しないが、
+/// 外すと旧バージョンで保存されたリスト名が読み込まれなくなるため残している
+
+struct ListNamesProvider: DynamicOptionsProvider {
+    func results() async throws -> [String] {
+        guard let container = try makeModelContainer() else { return [] }
+        let context = ModelContext(container)
+        let lists = try context.fetch(FetchDescriptor<TodoList>(sortBy: [SortDescriptor(\.sortOrder)]))
+        return lists.map(\.title)
+    }
+}
+
 // MARK: - Todo List Entity
 
 /// ウィジェット設定で選ぶリスト。名前ではなく externalID で保存するため、リスト名を変更しても同じリストを指し続ける
@@ -186,8 +200,9 @@ struct SelectListIntent: WidgetConfigurationIntent {
     var list: TodoListEntity?
 
     /// 旧バージョンで設定されたウィジェットの互換用（リスト名で保存されている）。
-    /// 設定画面には表示せず（parameterSummary に含めない）、`list` が未設定の場合のみ照合に使う
-    @Parameter(title: "List")
+    /// 設定画面には表示せず（parameterSummary に含めない）、`list` が未設定の場合のみ照合に使う。
+    /// optionsProvider は旧バージョンと同じ定義のまま残すこと。外すと保存済みの値が読み込まれず nil になる
+    @Parameter(title: "List", optionsProvider: ListNamesProvider())
     var listTitle: String?
 
     @Parameter(title: "Theme")
