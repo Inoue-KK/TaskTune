@@ -2,6 +2,7 @@
 "Complete Todo" = "Complete Todo";
 "List Title" = "List Title";
 "Todo Title" = "Todo Title";
+"Todo ID" = "Todo ID";
 
 /* AppIntent - WidgetInteractionMode */
 "Interaction Mode" = "Interaction Mode";
@@ -36,3 +37,6 @@
 "② Tap \"Edit Widget\"" = "② Tap \"Edit Widget\"";
 "③ Set list & theme" = "③ Set list, theme & mode";
 "Themes can be created in Settings" = "Themes can be created in Settings";
+"List not found" = "List not found";
+"Edit the widget and choose a list again" = "Edit the widget and choose a list again";
+"Deleted List" = "Deleted List";

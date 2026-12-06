@@ -89,14 +89,16 @@ icon-design/              # アイコン制作用素材（Xcodeビルド対象�
   - Extra-Largeは専用ビューを作らず、`LargeWidgetView` をそのまま流用（`GeometryReader` で利用可能な高さから表示件数を動的計算する既存の仕組みがそのまま使えるため）。`supportedFamilies` への追加・エントリビューの分岐はいずれも `if #available(iOS 27.0, *)` でガード
   - Large/Extra-LargeのPending/Completed表示件数は、Pendingを優先して実際に必要な行数だけ確保し、余った高さをCompletedに回す方式（`normalTodoList(availableHeight:)`）。Pendingの件数が少ない時はCompletedがその分多く表示される。以前は固定6:4比率で分割しており、Pendingが少ないと下半分が空白のまま残るバグがあった（2026-11-22修正）。同じロジックが `WidgetPreviewViews.swift` の `LargeWidgetPreview`・`ExtraLargeWidgetPreview` にも重複しているため、修正時は3箇所とも揃えること
   - 「Show Completed」トグルはLargeとExtra-Largeで共通の効果を持つため、補足文言（Large only / Large・Extra Large only）もiOS 27以上かどうかで自動的に切り替わる
-  - 表示するリストをウィジェット設定で選択可能
+  - 表示するリストをウィジェット設定で選択可能。選んだリストは名前ではなく `TodoList.externalID`（`TodoListEntity` / `TodoListEntityQuery`）で保存するため、リスト名を変更しても同じリストを表示し続ける。選んだリストが見つからない場合（削除済みなど）は、別のリストを代わりに表示せず「リストが見つかりません／ウィジェットを編集してリストを選び直してください」の案内を表示する（以前は先頭のリストにフォールバックしており、リスト名を変更するとウィジェットが勝手に別のリストに切り替わる不具合があった。2026-11-28修正）。iOS は描画のたびに保存済みの ID を `TodoListEntityQuery.entities(for:)` で問い合わせ、該当なしだと設定を空にしてウィジェットに渡す（保存済みの設定自体は残るため、編集画面には削除前のリスト名が表示されたまま）。そのままだと初期設定の案内が出て編集画面と食い違うため、存在しない ID には仮の項目（「削除されたリスト」）を返して `list` を空にしないようにしている。仮の項目は `suggestedEntities()` には含めないため、選択肢には出てこない（2026-12-06、シミュレータで確認）
+  - 旧バージョンで設定済みのウィジェットはリスト名（`SelectListIntent.listTitle`）しか保存していないため、`list` が未設定の場合のみリスト名で照合する。`listTitle` は互換用で、`parameterSummary` に含めないことで設定画面には表示しない。iOSの仕様上、アプリ側から既存ウィジェットの設定を書き換えることはできないため、旧設定のウィジェットはユーザーが一度リストを選び直すまでリスト名での照合が続く
   - ウィジェット設定でテーマを選択（アプリ内で作成したテーマを適用）
   - ウィジェット設定で操作モードを選択（「タップで完了」／「読み取り専用」）。全サイズ共通
   - 「タップで完了」モード時はチェックボックスをタップしてTodoを完了にできる（iOS 17 Interactive Widgets）
   - Todo完了タップはチェックボックス領域のみ受け付ける（誤タップ防止）
+  - 完了ボタン（`CompleteTodoIntent`）は対象Todoを `Todo.notificationID`（`todoID` パラメータ）で照合する。以前はリスト名＋Todo名で照合しており、同名Todoがあると別のTodoが完了になる恐れがあった。旧バージョンのウィジェットが描画したボタン（`todoID` が nil）のみリスト名＋Todo名で照合する。`TodoWidgetEntry` は表示用のタイトル配列と同じ並びで `pendingTodoIDs`・`completedTodoIDs` を持つ（2026-11-28修正）
   - Todo完了時にチェックマークのフラッシュアニメーションを表示してからデータ更新。フラッシュ表示は0.5秒（`TodoWidgetProvider.timeline(for:in:)` の `addingTimeInterval`）
   - Smallウィジェットはヘッダー＋Todoリスト表示（Medium/Largeと同様のレイアウト、横パディング12pt）
-  - 未設定時（`listTitle` が nil）は先頭リストにフォールバックせず、操作案内テキストを表示（`isSetup: true`）。Smallは `.caption` フォント＋折り返し、Medium/Largeは通常フォントで表示
+  - 未設定時（`list`・`listTitle` がともに nil）は先頭リストにフォールバックせず、操作案内テキストを表示（`isSetup: true`）。Smallは `.caption` フォント＋折り返し、Medium/Largeは通常フォントで表示
   - ウィジェットタップで該当リストを直接開く（ディープリンク）
   - アプリがバックグラウンドに移行したタイミングでウィジェットを自動更新
   - iOS 26 Liquid Glass（Accented rendering mode）対応
@@ -126,7 +128,7 @@ icon-design/              # アイコン制作用素材（Xcodeビルド対象�
 - iCloud同期（CloudKit連携）は未実装。Apple Developer Programには加入済みのため技術的な障害はないが、対応するかどうかは別途設計相談の上で判断する
 - 不要な抽象化を避け、最小限のコードで実装する
 - App Group（`group.com.yourname.tasktune`）経由でメインアプリとウィジェットがSwiftDataストアを共有
-- ウィジェットとのディープリンクはURLスキーム `tasktune://list/{リスト名}` を使用
+- ウィジェットとのディープリンクはURLスキーム `tasktune://list/{TodoList.externalID}` を使用。以前はリスト名を載せており、「/」「%」を含むリスト名だとウィジェットから該当リストを開けなかった（2026-11-28修正）。アプリ側（`ListsView.onOpenURL`）は `URLComponents.percentEncodedPath` から値を取り出して1回だけデコードし（`pathComponents` は「/」で分割済み・デコード済みのため使わない）、externalID で照合、見つからなければ旧バージョンのウィジェットが作ったURLとみなしてリスト名で照合する
 - `ListsView` は `NavigationPath` でプログラマティックナビゲーションに対応。`.toolbarTitleDisplayMode(.inline)` でタイトルを常に中央固定
 - 設定画面（`SettingsView`）は `ListsView` の `NavigationStack` 内に push 遷移。独自の `NavigationStack` を持たない
 - `WidgetThemeListView` は `SettingsView` からの push 遷移先。独自の `NavigationStack` を持たない
@@ -153,7 +155,7 @@ icon-design/              # アイコン制作用素材（Xcodeビルド対象�
 - `repeatWeekdays` は Calendar の weekday 番号（1=日〜7=土）の配列。Weekly かつ非空の場合に曜日指定繰り返しとして扱う
 - `nextWeekdayOccurrence(after:weekdays:time:)` は `Todo.swift` に定義された自由関数。指定曜日リストの次回最近日時を返す
 - `nextCycleDate(after:for:)`・`upcomingCycleDates(for:count:)` も `Todo.swift` の自由関数。前者は次サイクル日時、後者は終了条件・完了状態を尊重して未来サイクル日時を最大 N 件返す（通知の先読みスケジュールに使用）
-- 通知は `NotificationManager`（`@MainActor` シングルトン）が一元管理。`UNUserNotificationCenterDelegate` を実装してフォアグラウンド時もバナー表示。通知の `userInfo` に `notificationID`・`listTitle` を埋め込み。「Mark Complete」アクション（カテゴリ `TODO_DUE`）で通知から直接完了し、再 `schedule(for:)` で現サイクルを抑止
+- 通知は `NotificationManager`（`@MainActor` シングルトン）が一元管理。`UNUserNotificationCenterDelegate` を実装してフォアグラウンド時もバナー表示。通知の `userInfo` に `notificationID`・`listID`（`TodoList.externalID`）・`listTitle` を埋め込み、バナータップ時は `.openList` 通知で `ListsView` に渡して `listID` で該当リストを開く（アップデート前に登録された通知は `listID` を持たないため `listTitle` で照合）。「Mark Complete」アクション（カテゴリ `TODO_DUE`）で通知から直接完了し、再 `schedule(for:)` で現サイクルを抑止
 - 繰り返しTodoの通知IDスキームは `"\(notificationID)_\(index)"`（index は 0..N-1 のサイクル先読み順）。`cancel(for:)` は新旧スキーム互換のため `_0..N-1` と旧曜日番号 `_1..7` を両方キャンセル
 - 繰り返しTodoの自動前進ロジックは `todo_listApp.swift` の `advanceOverdueRepeatingTodos(in:)` 関数で実装。`nextCycleDate` を使い曜日指定/インターバル両対応で過ぎたサイクル数を `cycles` としてカウント。dueDate が未来でも各 todo について `schedule(for:)` を呼び出し、発火済み通知の補充（top-up）を行う。対象Todoは全件取得してから `.filter` で絞り込んでいる。iOS 26 では `#Predicate` 内で optional enum（`repeatInterval`）を使うとクラッシュするための回避策で、iOS 26 サポートを終了する時に `#Predicate` での絞り込みに書き換える
 - `WeekdaySelectorView` は曜日選択 UI コンポーネント。各曜日を `.glassEffect(in: Circle())` で Liquid Glass スタイルで表示。選択時は `.regular.tint(アクセントカラー)` で色付きガラス（未選択時は `.regular`）。`DragGesture` でプレス状態を管理し、プレス中は `scaleEffect(1.18)` + `spring(bounce: 0.6)` でバウンス

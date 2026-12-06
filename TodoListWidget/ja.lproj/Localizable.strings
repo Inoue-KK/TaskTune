@@ -2,6 +2,7 @@
 "Complete Todo" = "Todoを完了にする";
 "List Title" = "リスト名";
 "Todo Title" = "Todo名";
+"Todo ID" = "TodoのID";
 
 /* AppIntent - WidgetInteractionMode */
 "Interaction Mode" = "操作モード";
@@ -36,3 +37,6 @@
 "② Tap \"Edit Widget\"" = "②「ウィジェットを編集」を選択";
 "③ Set list & theme" = "③ リスト・テーマ等を設定";
 "Themes can be created in Settings" = "テーマは設定画面から作成できます";
+"List not found" = "リストが見つかりません";
+"Edit the widget and choose a list again" = "ウィジェットを編集してリストを選び直してください";
+"Deleted List" = "削除されたリスト";

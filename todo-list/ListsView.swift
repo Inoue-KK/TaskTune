@@ -75,18 +75,24 @@ struct ListsView: View {
         .onAppear { lists = savedLists }
         .onChange(of: savedLists) { _, newValue in lists = newValue }
         .onOpenURL { url in
+            // pathComponents は「/」で分割した上でデコード済みの値を返すため、
+            // エンコードされたままのパス全体を取り出して1回だけデコードする
             guard url.scheme == "tasktune",
                   url.host == "list",
-                  let encoded = url.pathComponents.last,
-                  let title = encoded.removingPercentEncoding,
-                  let list = lists.first(where: { $0.title == title })
+                  let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+                  let value = String(components.percentEncodedPath.dropFirst()).removingPercentEncoding,
+                  // 現行のウィジェットはリストの externalID、旧バージョンのウィジェットはリスト名を渡してくる
+                  let list = lists.first(where: { $0.externalID == value }) ?? lists.first(where: { $0.title == value })
             else { return }
             path.removeLast(path.count)
             path.append(list)
         }
-        .onReceive(NotificationCenter.default.publisher(for: .openListByTitle)) { note in
-            guard let title = note.userInfo?["listTitle"] as? String,
-                  let list = lists.first(where: { $0.title == title })
+        .onReceive(NotificationCenter.default.publisher(for: .openList)) { note in
+            // アップデート前に登録された通知は listID を持たないため、リスト名で照合する
+            let listID = note.userInfo?["listID"] as? String
+            let title = note.userInfo?["listTitle"] as? String
+            guard let list = lists.first(where: { listID != nil && $0.externalID == listID })
+                    ?? lists.first(where: { title != nil && $0.title == title })
             else { return }
             path.removeLast(path.count)
             path.append(list)

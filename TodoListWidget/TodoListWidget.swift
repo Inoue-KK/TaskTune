@@ -60,24 +60,37 @@ struct CompleteTodoIntent: AppIntent {
     @Parameter(title: "Todo Title")
     var todoTitle: String
 
+    /// 対象Todoの notificationID。旧バージョンのウィジェットが描画したボタンには含まれないため optional
+    @Parameter(title: "Todo ID")
+    var todoID: String?
+
     init() {}
 
-    init(listTitle: String, todoTitle: String) {
+    init(listTitle: String, todoTitle: String, todoID: String?) {
         self.listTitle = listTitle
         self.todoTitle = todoTitle
+        self.todoID = todoID
     }
 
     func perform() async throws -> some IntentResult {
         guard let container = try makeModelContainer() else { return .result() }
         let context = ModelContext(container)
-        let lists = try context.fetch(FetchDescriptor<TodoList>())
-        if let list = lists.first(where: { $0.title == listTitle }),
-           let todo = list.todos.first(where: { $0.title == todoTitle && !$0.isCompleted }) {
+        let todo: Todo?
+        if let todoID {
+            let descriptor = FetchDescriptor<Todo>(predicate: #Predicate { $0.notificationID == todoID })
+            todo = try context.fetch(descriptor).first(where: { !$0.isCompleted })
+        } else {
+            // 旧バージョンのウィジェットが描画したボタンはリスト名・Todo名で照合する
+            let lists = try context.fetch(FetchDescriptor<TodoList>())
+            todo = lists.first(where: { $0.title == listTitle })?
+                .todos.first(where: { $0.title == todoTitle && !$0.isCompleted })
+        }
+        if let todo {
             todo.isCompleted = true
             todo.missedCount = 0
             try context.save()
             // Save just-completed info for brief visual feedback
-            let info = JustCompletedInfo(listTitle: listTitle, todoTitle: todoTitle, timestamp: Date())
+            let info = JustCompletedInfo(listTitle: todo.todoList?.title ?? listTitle, todoTitle: todo.title, timestamp: Date())
             if let data = try? JSONEncoder().encode(info) {
                 UserDefaults(suiteName: appGroupID)?.set(data, forKey: justCompletedKey)
             }
@@ -86,14 +99,44 @@ struct CompleteTodoIntent: AppIntent {
     }
 }
 
-// MARK: - List Names Provider
+// MARK: - Todo List Entity
 
-struct ListNamesProvider: DynamicOptionsProvider {
-    func results() async throws -> [String] {
+/// ウィジェット設定で選ぶリスト。名前ではなく externalID で保存するため、リスト名を変更しても同じリストを指し続ける
+struct TodoListEntity: AppEntity {
+    let id: String
+    let title: String
+
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "List"
+
+    var displayRepresentation: DisplayRepresentation {
+        DisplayRepresentation(title: "\(title)")
+    }
+
+    static var defaultQuery = TodoListEntityQuery()
+}
+
+struct TodoListEntityQuery: EntityQuery {
+    func entities(for identifiers: [String]) async throws -> [TodoListEntity] {
+        let lists = try fetchSortedLists()
+        // 削除済みのリストを「該当なし」として返すと、iOS は設定を空にしてウィジェットに渡し、
+        // 初期設定の案内が表示されてしまう（編集画面には削除前のリスト名が残ったままで食い違う）。
+        // 仮の項目を返すことで fetchEntry 側で「リストが見つかりません」を表示させる
+        return identifiers.map { id in
+            if let list = lists.first(where: { $0.externalID == id }) {
+                return TodoListEntity(id: list.externalID, title: list.title)
+            }
+            return TodoListEntity(id: id, title: String(localized: "Deleted List"))
+        }
+    }
+
+    func suggestedEntities() async throws -> [TodoListEntity] {
+        try fetchSortedLists().map { TodoListEntity(id: $0.externalID, title: $0.title) }
+    }
+
+    private func fetchSortedLists() throws -> [TodoList] {
         guard let container = try makeModelContainer() else { return [] }
         let context = ModelContext(container)
-        let lists = try context.fetch(FetchDescriptor<TodoList>(sortBy: [SortDescriptor(\.sortOrder)]))
-        return lists.map(\.title)
+        return try context.fetch(FetchDescriptor<TodoList>(sortBy: [SortDescriptor(\.sortOrder)]))
     }
 }
 
@@ -139,7 +182,12 @@ struct SelectListIntent: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Widget Settings"
     static var description = IntentDescription("Select a list and theme.")
 
-    @Parameter(title: "List", optionsProvider: ListNamesProvider())
+    @Parameter(title: "List")
+    var list: TodoListEntity?
+
+    /// 旧バージョンで設定されたウィジェットの互換用（リスト名で保存されている）。
+    /// 設定画面には表示せず（parameterSummary に含めない）、`list` が未設定の場合のみ照合に使う
+    @Parameter(title: "List")
     var listTitle: String?
 
     @Parameter(title: "Theme")
@@ -147,6 +195,14 @@ struct SelectListIntent: WidgetConfigurationIntent {
 
     @Parameter(title: "Interaction Mode", default: .interactive)
     var interactionMode: WidgetInteractionMode
+
+    static var parameterSummary: some ParameterSummary {
+        Summary {
+            \.$list
+            \.$theme
+            \.$interactionMode
+        }
+    }
 }
 
 // MARK: - Entry
@@ -160,9 +216,22 @@ struct TodoWidgetEntry: TimelineEntry {
     var showCheckbox: Bool = true
     var justCompletedTitle: String? = nil
     var isSetup: Bool = false
+    /// タップ時のディープリンクに使うリストの externalID（案内表示・プレースホルダーでは nil）
+    var listID: String? = nil
+    /// pendingTodos / completedTodos と同じ並びの Todo.notificationID（完了ボタンの照合用）
+    var pendingTodoIDs: [String] = []
+    var completedTodoIDs: [String] = []
 
     var totalPending: Int { pendingTodos.count }
     var totalCompleted: Int { completedTodos.count }
+
+    func pendingTodoID(at index: Int) -> String? {
+        pendingTodoIDs.indices.contains(index) ? pendingTodoIDs[index] : nil
+    }
+
+    func completedTodoID(at index: Int) -> String? {
+        completedTodoIDs.indices.contains(index) ? completedTodoIDs[index] : nil
+    }
 }
 
 // MARK: - Provider
@@ -203,61 +272,76 @@ struct TodoWidgetProvider: AppIntentTimelineProvider {
 
     private func fetchEntry(for configuration: SelectListIntent, date: Date = Date(), justCompleted: JustCompletedInfo? = nil) -> TodoWidgetEntry {
         let theme = configuration.theme ?? WidgetThemeStore.loadAll().first ?? .default
-        guard let listTitle = configuration.listTitle else {
-            var setupTheme = theme
-            setupTheme.showRemainingCount = false
-            setupTheme.showCompletedCount = false
+
+        func messageEntry(_ lines: [String]) -> TodoWidgetEntry {
+            var messageTheme = theme
+            messageTheme.showRemainingCount = false
+            messageTheme.showCompletedCount = false
             return TodoWidgetEntry(
                 date: date,
                 listTitle: "Todo List",
-                pendingTodos: [
-                    "① Long press the widget",
-                    "② Tap \"Edit Widget\"",
-                    "③ Set list & theme",
-                    "Themes can be created in Settings",
-                ],
+                pendingTodos: lines,
                 completedTodos: [],
-                theme: setupTheme,
+                theme: messageTheme,
                 showCheckbox: false,
                 isSetup: true
             )
+        }
+
+        guard configuration.list != nil || configuration.listTitle != nil else {
+            return messageEntry([
+                "① Long press the widget",
+                "② Tap \"Edit Widget\"",
+                "③ Set list & theme",
+                "Themes can be created in Settings",
+            ])
         }
         do {
             guard let container = try makeModelContainer() else { throw NSError(domain: "Widget", code: 0) }
             let context = ModelContext(container)
             let lists = try context.fetch(FetchDescriptor<TodoList>(sortBy: [SortDescriptor(\.sortOrder)]))
-            let list = lists.first(where: { $0.title == listTitle }) ?? lists.first
-            if let list {
-                let sorted = list.todos.sorted { $0.sortOrder < $1.sortOrder }
-
-                if let jc = justCompleted,
-                   jc.listTitle == list.title,
-                   let jcTodo = sorted.first(where: { $0.title == jc.todoTitle && $0.isCompleted }) {
-                    // Re-insert the just-completed item at its original sort position
-                    var pending = sorted.filter { !$0.isCompleted }.map(\.title)
-                    let insertIdx = sorted.prefix(while: { $0.sortOrder < jcTodo.sortOrder }).filter { !$0.isCompleted }.count
-                    pending.insert(jc.todoTitle, at: min(insertIdx, pending.count))
-                    let completed = sorted.filter { $0.isCompleted && $0.title != jc.todoTitle }.map(\.title)
-                    return TodoWidgetEntry(
-                        date: date,
-                        listTitle: list.title,
-                        pendingTodos: pending,
-                        completedTodos: completed,
-                        theme: theme,
-                        showCheckbox: configuration.interactionMode == .interactive,
-                        justCompletedTitle: jc.todoTitle
-                    )
-                }
-
-                return TodoWidgetEntry(
-                    date: date,
-                    listTitle: list.title,
-                    pendingTodos: sorted.filter { !$0.isCompleted }.map(\.title),
-                    completedTodos: sorted.filter { $0.isCompleted }.map(\.title),
-                    theme: theme,
-                    showCheckbox: configuration.interactionMode == .interactive
-                )
+            // 現行の設定は externalID、旧バージョンで設定されたウィジェットはリスト名で照合する。
+            // 見つからない場合に別のリストを代わりに表示すると誤操作につながるため、案内を表示する
+            let list: TodoList?
+            if let id = configuration.list?.id {
+                list = lists.first(where: { $0.externalID == id })
+            } else {
+                list = lists.first(where: { $0.title == configuration.listTitle })
             }
+            guard let list else {
+                return messageEntry([
+                    "List not found",
+                    "Edit the widget and choose a list again",
+                ])
+            }
+
+            let sorted = list.todos.sorted { $0.sortOrder < $1.sortOrder }
+            var pending = sorted.filter { !$0.isCompleted }
+            var completed = sorted.filter { $0.isCompleted }
+            var justCompletedTitle: String? = nil
+
+            if let jc = justCompleted,
+               jc.listTitle == list.title,
+               let jcTodo = completed.first(where: { $0.title == jc.todoTitle }) {
+                // Re-insert the just-completed item at its original sort position
+                let insertIdx = sorted.prefix(while: { $0.sortOrder < jcTodo.sortOrder }).filter { !$0.isCompleted }.count
+                pending.insert(jcTodo, at: min(insertIdx, pending.count))
+                completed.removeAll { $0 === jcTodo }
+                justCompletedTitle = jc.todoTitle
+            }
+
+            return TodoWidgetEntry(
+                date: date,
+                listTitle: list.title,
+                pendingTodos: pending.map(\.title),
+                completedTodos: completed.map(\.title),
+                theme: theme,
+                showCheckbox: configuration.interactionMode == .interactive,
+                justCompletedTitle: justCompletedTitle,
+                listID: list.externalID,
+                pendingTodoIDs: pending.map(\.notificationID),
+                completedTodoIDs: completed.map(\.notificationID)
+            )
         } catch {
             print("[TodoListWidget] fetchEntry failed: \(error)")
         }
@@ -277,6 +361,7 @@ struct TodoWidgetProvider: AppIntentTimelineProvider {
 struct TodoRowView: View {
     let title: String
     let listTitle: String
+    var todoID: String? = nil
     let isCompleted: Bool
     let theme: WidgetTheme
     var showCheckbox: Bool = true
@@ -294,7 +379,7 @@ struct TodoRowView: View {
     }
 
     private var interactiveCheckbox: some View {
-        Button(intent: CompleteTodoIntent(listTitle: listTitle, todoTitle: title)) {
+        Button(intent: CompleteTodoIntent(listTitle: listTitle, todoTitle: title, todoID: todoID)) {
             checkbox
         }
         .buttonStyle(.plain)
@@ -459,8 +544,8 @@ struct SmallWidgetView: View {
                     Text("All done!").font(.caption).foregroundStyle(entry.theme.secondaryTextColor)
                 }
             } else {
-                ForEach(Array(toShow.enumerated()), id: \.offset) { _, title in
-                    TodoRowView(title: title, listTitle: entry.listTitle, isCompleted: title == entry.justCompletedTitle, theme: entry.theme, showCheckbox: entry.showCheckbox)
+                ForEach(Array(toShow.enumerated()), id: \.offset) { index, title in
+                    TodoRowView(title: title, listTitle: entry.listTitle, todoID: entry.pendingTodoID(at: index), isCompleted: title == entry.justCompletedTitle, theme: entry.theme, showCheckbox: entry.showCheckbox)
                 }
                 if remaining > 0 {
                     Text("+ \(remaining) more")
@@ -530,8 +615,8 @@ struct MediumWidgetView: View {
                     Text("All done!").font(.subheadline).foregroundStyle(entry.theme.secondaryTextColor)
                 }
             } else {
-                ForEach(Array(toShow.enumerated()), id: \.offset) { _, title in
-                    TodoRowView(title: title, listTitle: entry.listTitle, isCompleted: title == entry.justCompletedTitle, theme: entry.theme, showCheckbox: entry.showCheckbox)
+                ForEach(Array(toShow.enumerated()), id: \.offset) { index, title in
+                    TodoRowView(title: title, listTitle: entry.listTitle, todoID: entry.pendingTodoID(at: index), isCompleted: title == entry.justCompletedTitle, theme: entry.theme, showCheckbox: entry.showCheckbox)
                 }
                 if remaining > 0 {
                     Text("+ \(remaining) more")
@@ -599,8 +684,8 @@ struct LargeWidgetView: View {
                     Text("All done!").font(.subheadline).foregroundStyle(entry.theme.secondaryTextColor)
                 }
             } else {
-                ForEach(Array(pendingToShow.enumerated()), id: \.offset) { _, title in
-                    TodoRowView(title: title, listTitle: entry.listTitle, isCompleted: title == entry.justCompletedTitle, theme: entry.theme, showCheckbox: entry.showCheckbox)
+                ForEach(Array(pendingToShow.enumerated()), id: \.offset) { index, title in
+                    TodoRowView(title: title, listTitle: entry.listTitle, todoID: entry.pendingTodoID(at: index), isCompleted: title == entry.justCompletedTitle, theme: entry.theme, showCheckbox: entry.showCheckbox)
                 }
                 if remaining > 0 {
                     Text("+ \(remaining) more")
@@ -611,8 +696,8 @@ struct LargeWidgetView: View {
                 if entry.theme.showCompleted {
                     Divider().padding(.vertical, 8)
                     if showCompletedSection {
-                        ForEach(Array(entry.completedTodos.prefix(completedCount).enumerated()), id: \.offset) { _, title in
-                            TodoRowView(title: title, listTitle: entry.listTitle, isCompleted: true, theme: entry.theme, showCheckbox: entry.showCheckbox)
+                        ForEach(Array(entry.completedTodos.prefix(completedCount).enumerated()), id: \.offset) { index, title in
+                            TodoRowView(title: title, listTitle: entry.listTitle, todoID: entry.completedTodoID(at: index), isCompleted: true, theme: entry.theme, showCheckbox: entry.showCheckbox)
                         }
                     } else {
                         Text("No completed tasks")
@@ -633,9 +718,9 @@ struct TodoWidgetEntryView: View {
     var entry: TodoWidgetEntry
     @Environment(\.widgetFamily) var family
 
-    private var widgetURL: URL {
-        let encoded = entry.listTitle.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
-        return URL(string: "tasktune://list/\(encoded)")!
+    /// リスト名は「/」「%」などを含みうるため、URLにはリストの externalID を載せる
+    private var widgetURL: URL? {
+        entry.listID.flatMap { URL(string: "tasktune://list/\($0)") }
     }
 
     var body: some View {

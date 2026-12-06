@@ -10,7 +10,7 @@ import SwiftData
 import UIKit
 
 extension Notification.Name {
-    static let openListByTitle = Notification.Name("openListByTitle")
+    static let openList = Notification.Name("openList")
 }
 
 @MainActor
@@ -262,7 +262,7 @@ class NotificationManager: NSObject {
         content.body = String(format: NSLocalizedString(bodyKey, comment: ""), pendingCount)
         content.sound = .default
         content.categoryIdentifier = "LIST_REMINDER"
-        content.userInfo = ["listTitle": list.title]
+        content.userInfo = ["listID": list.externalID, "listTitle": list.title]
         return content
     }
 
@@ -290,6 +290,7 @@ class NotificationManager: NSObject {
         content.categoryIdentifier = "TODO_DUE"
         content.userInfo = [
             "notificationID": todo.notificationID,
+            "listID": todo.todoList?.externalID ?? "",
             "listTitle": todo.todoList?.title ?? ""
         ]
         return content
@@ -325,11 +326,13 @@ extension NotificationManager: UNUserNotificationCenterDelegate {
         switch response.actionIdentifier {
         case UNNotificationDefaultActionIdentifier:
             // 通知バナーをタップ → 該当リストへ遷移
-            if let listTitle = userInfo["listTitle"] as? String, !listTitle.isEmpty {
+            let listID = userInfo["listID"] as? String ?? ""
+            let listTitle = userInfo["listTitle"] as? String ?? ""
+            if !listID.isEmpty || !listTitle.isEmpty {
                 NotificationCenter.default.post(
-                    name: .openListByTitle,
+                    name: .openList,
                     object: nil,
-                    userInfo: ["listTitle": listTitle]
+                    userInfo: ["listID": listID, "listTitle": listTitle]
                 )
             }
 
