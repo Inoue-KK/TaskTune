@@ -42,7 +42,7 @@ todo-list/
 ├── WidgetThemeEditView.swift # ウィジェットテーマ編集（ColorPicker・プレビュー）
 ├── WidgetPreviewViews.swift  # ウィジェットプレビュー用ビュー（WidgetKit非依存）
 ├── Info.plist                # URLスキーム（tasktune）登録・暗号化申告
-├── PrivacyInfo.xcprivacy     # プライバシーマニフェスト（UserDefaults API の使用理由）
+├── PrivacyInfo.xcprivacy     # プライバシーマニフェスト（UserDefaults API の使用理由。CA92.1=@AppStorage のアプリ単体の設定、1C8F.1=App Group 経由でウィジェットと共有するテーマ）
 ├── todo-list.entitlements    # App Group
 ├── Assets.xcassets/          # アプリアイコン（Light/Dark/Tinted）・AccentColor
 ├── en.lproj/
@@ -54,7 +54,7 @@ TodoListWidget/
 ├── TodoListWidgetBundle.swift  # ウィジェットのエントリポイント（@main）
 ├── TodoListWidget.swift        # ウィジェット実装（Small/Medium/Large・インタラクティブ対応。iOS 27以上はExtra-Largeも対応）
 ├── Info.plist                  # WidgetKit Extension 設定
-├── PrivacyInfo.xcprivacy       # プライバシーマニフェスト（UserDefaults API の使用理由）
+├── PrivacyInfo.xcprivacy       # プライバシーマニフェスト（UserDefaults API の使用理由。App Group の UserDefaults のみ使うため 1C8F.1）
 ├── Assets.xcassets/            # ウィジェット用 AccentColor・WidgetBackground
 ├── en.lproj/
 │   └── Localizable.strings   # ウィジェット Extension 用英語ローカライズ
