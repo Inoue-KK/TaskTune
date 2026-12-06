@@ -38,7 +38,9 @@ private func makeModelContainer() throws -> ModelContainer? {
         quarantineCorruptedStore()
         container = try ModelContainer(for: TodoList.self, migrationPlan: TaskTuneMigrationPlan.self, configurations: config)
     }
-    TodoList.repairDuplicateExternalIDs(in: ModelContext(container))
+    let context = ModelContext(container)
+    TodoList.repairDuplicateExternalIDs(in: context)
+    TodoList.recordLegacyTitles(in: context)
     return container
 }
 
@@ -80,9 +82,9 @@ struct CompleteTodoIntent: AppIntent {
             let descriptor = FetchDescriptor<Todo>(predicate: #Predicate { $0.notificationID == todoID })
             todo = try context.fetch(descriptor).first(where: { !$0.isCompleted })
         } else {
-            // 旧バージョンのウィジェットが描画したボタンはリスト名・Todo名で照合する
-            let lists = try context.fetch(FetchDescriptor<TodoList>())
-            todo = lists.first(where: { $0.title == listTitle })?
+            // 旧バージョンのウィジェットが描画したボタンはリスト名（アップデート時点の名前）・Todo名で照合する
+            let lists = try context.fetch(FetchDescriptor<TodoList>(sortBy: [SortDescriptor(\.sortOrder)]))
+            todo = TodoList.matchingLegacyTitle(listTitle, in: lists)?
                 .todos.first(where: { $0.title == todoTitle && !$0.isCompleted })
         }
         if let todo {
@@ -315,13 +317,13 @@ struct TodoWidgetProvider: AppIntentTimelineProvider {
             guard let container = try makeModelContainer() else { throw NSError(domain: "Widget", code: 0) }
             let context = ModelContext(container)
             let lists = try context.fetch(FetchDescriptor<TodoList>(sortBy: [SortDescriptor(\.sortOrder)]))
-            // 現行の設定は externalID、旧バージョンで設定されたウィジェットはリスト名で照合する。
+            // 現行の設定は externalID、旧バージョンで設定されたウィジェットはアップデート時点のリスト名（legacyTitle）で照合する。
             // 見つからない場合に別のリストを代わりに表示すると誤操作につながるため、案内を表示する
             let list: TodoList?
             if let id = configuration.list?.id {
                 list = lists.first(where: { $0.externalID == id })
             } else {
-                list = lists.first(where: { $0.title == configuration.listTitle })
+                list = TodoList.matchingLegacyTitle(configuration.listTitle, in: lists)
             }
             guard let list else {
                 return messageEntry([

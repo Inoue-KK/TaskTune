@@ -120,7 +120,9 @@ struct todo_listApp: App {
                 fatalError("Failed to create ModelContainer even after quarantine: \(error)")
             }
         }
-        TodoList.repairDuplicateExternalIDs(in: ModelContext(container))
+        let context = ModelContext(container)
+        TodoList.repairDuplicateExternalIDs(in: context)
+        TodoList.recordLegacyTitles(in: context)
         return container
     }()
 

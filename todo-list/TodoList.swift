@@ -32,11 +32,16 @@ class TodoList {
     /// ウィジェット・URL・通知など、アプリの外からリストを参照するための固定のUUID。
     /// リスト名は変更されうるため照合には使わず、こちらを使う
     var externalID: String = UUID().uuidString
+    /// 1.1 以前のウィジェット設定・通知はリスト名しか持っていないため、アップデート時点のリスト名を記録しておき、
+    /// その後リスト名が変更されても旧形式の参照から同じリストを見つけられるようにする。
+    /// nil = アップデート前から存在し未記録、"" = アップデート後に作成されたリスト（旧形式から参照されることはない）
+    var legacyTitle: String? = nil
 
     init(title: String, sortOrder: Int = 0) {
         self.title = title
         self.createdAt = Date()
         self.sortOrder = sortOrder
+        self.legacyTitle = ""
     }
 }
 
@@ -54,6 +59,28 @@ extension TodoList {
             }
         }
         try? context.save()
+    }
+
+    /// アップデート前から存在するリストに、その時点のリスト名を legacyTitle として記録する。
+    /// リスト名の変更にはアップデート後のアプリを開く必要があるため、最初の起動時点のリスト名は
+    /// 旧形式のウィジェット設定・通知が保持しているリスト名と一致する。
+    /// アプリより先にウィジェットがストアを開く場合もあるため、メインアプリ・ウィジェットの両方から呼ぶ
+    static func recordLegacyTitles(in context: ModelContext) {
+        guard let lists = try? context.fetch(FetchDescriptor<TodoList>()) else { return }
+        let unrecorded = lists.filter { $0.legacyTitle == nil }
+        guard !unrecorded.isEmpty else { return }
+        for list in unrecorded {
+            list.legacyTitle = list.title
+        }
+        try? context.save()
+    }
+
+    /// 旧形式の参照（リスト名）から該当するリストを探す。同名のリストが複数ある場合は、
+    /// 旧バージョンと同じく渡された配列の先頭（並び順が先のもの）を返す。
+    /// 現在のリスト名では照合しない（リスト名変更後に、別のリストを誤って表示しないため）
+    static func matchingLegacyTitle(_ title: String?, in lists: [TodoList]) -> TodoList? {
+        guard let title, !title.isEmpty else { return nil }
+        return lists.first { $0.legacyTitle == title }
     }
 }
 

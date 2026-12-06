@@ -82,17 +82,17 @@ struct ListsView: View {
                   let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
                   let value = String(components.percentEncodedPath.dropFirst()).removingPercentEncoding,
                   // 現行のウィジェットはリストの externalID、旧バージョンのウィジェットはリスト名を渡してくる
-                  let list = lists.first(where: { $0.externalID == value }) ?? lists.first(where: { $0.title == value })
+                  let list = lists.first(where: { $0.externalID == value }) ?? TodoList.matchingLegacyTitle(value, in: lists)
             else { return }
             path.removeLast(path.count)
             path.append(list)
         }
         .onReceive(NotificationCenter.default.publisher(for: .openList)) { note in
-            // アップデート前に登録された通知は listID を持たないため、リスト名で照合する
+            // アップデート前に登録された通知は listID を持たないため、アップデート時点のリスト名（legacyTitle）で照合する
             let listID = note.userInfo?["listID"] as? String
             let title = note.userInfo?["listTitle"] as? String
             guard let list = lists.first(where: { listID != nil && $0.externalID == listID })
-                    ?? lists.first(where: { title != nil && $0.title == title })
+                    ?? TodoList.matchingLegacyTitle(title, in: lists)
             else { return }
             path.removeLast(path.count)
             path.append(list)
