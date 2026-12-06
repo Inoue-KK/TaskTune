@@ -108,17 +108,20 @@ struct todo_listApp: App {
         }
 
         let config = ModelConfiguration(url: storeURL)
+        let container: ModelContainer
         do {
-            return try ModelContainer(for: TodoList.self, migrationPlan: TaskTuneMigrationPlan.self, configurations: config)
+            container = try ModelContainer(for: TodoList.self, migrationPlan: TaskTuneMigrationPlan.self, configurations: config)
         } catch {
             print("ModelContainer creation failed, quarantining store and recreating empty: \(error)")
             quarantineCorruptedStore()
             do {
-                return try ModelContainer(for: TodoList.self, migrationPlan: TaskTuneMigrationPlan.self, configurations: config)
+                container = try ModelContainer(for: TodoList.self, migrationPlan: TaskTuneMigrationPlan.self, configurations: config)
             } catch {
                 fatalError("Failed to create ModelContainer even after quarantine: \(error)")
             }
         }
+        TodoList.repairDuplicateExternalIDs(in: ModelContext(container))
+        return container
     }()
 
     @Environment(\.scenePhase) private var scenePhase

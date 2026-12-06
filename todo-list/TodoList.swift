@@ -29,11 +29,31 @@ class TodoList {
     /// リストリマインダー通知IDの生成に使う固定のUUID。SwiftDataが自動生成する `id`（PersistentIdentifier）は
     /// 保存前後で値が変わりうるため通知IDの材料には使えず、Todo.notificationID と同様に専用のUUIDを持たせる
     var reminderNotificationID: String = UUID().uuidString
+    /// ウィジェット・URL・通知など、アプリの外からリストを参照するための固定のUUID。
+    /// リスト名は変更されうるため照合には使わず、こちらを使う
+    var externalID: String = UUID().uuidString
 
     init(title: String, sortOrder: Int = 0) {
         self.title = title
         self.createdAt = Date()
         self.sortOrder = sortOrder
+    }
+}
+
+extension TodoList {
+    /// externalID は既存モデルへの後付けのため、追加前から存在したリストには SwiftData のマイグレーションで
+    /// 全件同じ初期値が入る。重複しているリストに新しいIDを振り直す。
+    /// アプリより先にウィジェットがストアを開く場合もあるため、メインアプリ・ウィジェットの両方から呼ぶ
+    static func repairDuplicateExternalIDs(in context: ModelContext) {
+        guard let lists = try? context.fetch(FetchDescriptor<TodoList>()) else { return }
+        let duplicates = Dictionary(grouping: lists, by: \.externalID).values.filter { $0.count > 1 }
+        guard !duplicates.isEmpty else { return }
+        for group in duplicates {
+            for list in group {
+                list.externalID = UUID().uuidString
+            }
+        }
+        try? context.save()
     }
 }
 

@@ -31,12 +31,15 @@ private func makeModelContainer() throws -> ModelContainer? {
     }
 
     let config = ModelConfiguration(url: storeURL)
+    let container: ModelContainer
     do {
-        return try ModelContainer(for: TodoList.self, migrationPlan: TaskTuneMigrationPlan.self, configurations: config)
+        container = try ModelContainer(for: TodoList.self, migrationPlan: TaskTuneMigrationPlan.self, configurations: config)
     } catch {
         quarantineCorruptedStore()
-        return try ModelContainer(for: TodoList.self, migrationPlan: TaskTuneMigrationPlan.self, configurations: config)
+        container = try ModelContainer(for: TodoList.self, migrationPlan: TaskTuneMigrationPlan.self, configurations: config)
     }
+    TodoList.repairDuplicateExternalIDs(in: ModelContext(container))
+    return container
 }
 
 private struct JustCompletedInfo: Codable {
